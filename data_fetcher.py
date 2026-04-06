@@ -12,6 +12,7 @@ import requests
 import yfinance as yf
 
 from config import COMPANIES, SEC_EDGAR_XBRL, SEC_EDGAR_FILINGS, SEC_USER_AGENT
+from source_tracker import SourceTracker
 
 
 class SECEdgarFetcher:
@@ -51,10 +52,12 @@ class SECEdgarFetcher:
             return resp.json()
         return {}
 
-    def extract_quarterly_metrics(self, facts: dict, cik: str) -> pd.DataFrame:
+    def extract_quarterly_metrics(self, facts: dict, cik: str,
+                                   tracker: SourceTracker = None) -> pd.DataFrame:
         """
         Extract key financial metrics from XBRL facts for last 8 quarters.
         Returns a DataFrame with quarterly data.
+        If a SourceTracker is provided, every extracted value gets a citation.
         """
         if not facts or "facts" not in facts:
             return pd.DataFrame()
@@ -104,6 +107,8 @@ class SECEdgarFetcher:
         }
 
         records = {}
+        # Parallel dict storing citation metadata for each value
+        citation_meta = {}
         us_gaap = facts.get("facts", {}).get("us-gaap", {})
 
         for xbrl_tag, metric_name in xbrl_tags.items():
@@ -125,6 +130,7 @@ class SECEdgarFetcher:
                     filed = entry.get("filed", "")
                     val = entry.get("val")
                     form = entry.get("form", "")
+                    accn = entry.get("accn", "")
 
                     if not end_date or val is None:
                         continue
@@ -148,10 +154,33 @@ class SECEdgarFetcher:
                     period_key = end_date
                     if period_key not in records:
                         records[period_key] = {"period_end": end_date}
+                        citation_meta[period_key] = {}
 
                     # Only set if not already set (prefer first match)
                     if metric_name not in records[period_key]:
                         records[period_key][metric_name] = val
+                        # Store provenance for this exact value
+                        citation_meta[period_key][metric_name] = {
+                            "xbrl_tag": xbrl_tag,
+                            "form": form,
+                            "filed": filed,
+                            "accession": accn,
+                            "period_end": end_date,
+                            "unit": unit_key,
+                            "value": val,
+                        }
+                        # Record in tracker if provided
+                        if tracker:
+                            tracker.add_sec(
+                                metric=f"{metric_name} (period {end_date})",
+                                value=float(val),
+                                xbrl_tag=xbrl_tag,
+                                form_type=form,
+                                filing_date=filed,
+                                period_end=end_date,
+                                accession=accn,
+                                unit=unit_key,
+                            )
 
                 break  # Use first matching unit
 
@@ -161,6 +190,9 @@ class SECEdgarFetcher:
         df = pd.DataFrame.from_dict(records, orient="index")
         df["period_end"] = pd.to_datetime(df["period_end"])
         df = df.sort_values("period_end", ascending=False)
+
+        # Store citation metadata on the DataFrame as an attribute
+        df.attrs["citation_meta"] = citation_meta
 
         # Keep last 8 quarters
         df = df.head(8)

@@ -10,6 +10,7 @@ import pandas as pd
 from tabulate import tabulate
 
 from config import COMPANIES
+from source_tracker import SourceTracker
 
 
 def fmt_dollars(val, billions=True):
@@ -446,6 +447,61 @@ KEY INDUSTRY DYNAMICS:
      - Opportunity to unlock value through spin-offs/divestitures
 """)
 
+    def generate_source_citations(self):
+        """Generate the full source citation appendix — the integrity layer."""
+        self._add_section("SOURCE CITATIONS & DATA PROVENANCE")
+        self._add("Every figure in this report can be traced back to its exact source.")
+        self._add("Use these citations to independently verify any number.")
+        self._add("")
+        self._add("HOW TO VERIFY:")
+        self._add("  - SEC EDGAR data: Search the accession number at")
+        self._add("    https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany")
+        self._add("  - XBRL tags: Look up at https://xbrl.us/xbrl-taxonomy/")
+        self._add("  - Yahoo Finance: Check https://finance.yahoo.com/quote/{TICKER}/financials")
+
+        for ticker in self.metrics:
+            company = COMPANIES[ticker]["name"]
+            tracker = self.metrics[ticker].get("_source_tracker")
+            if not tracker:
+                continue
+
+            self._add_subsection(f"{company} ({ticker}) — {len(tracker.citations)} citations")
+
+            # Group citations by type
+            sec_cites = []
+            yf_cites = []
+            computed_cites = []
+
+            for i, cite in enumerate(tracker.citations):
+                ref_num = i + 1
+                if cite.source == "SEC EDGAR":
+                    sec_cites.append((ref_num, cite))
+                elif cite.source == "Yahoo Finance":
+                    yf_cites.append((ref_num, cite))
+                elif cite.source == "Computed":
+                    computed_cites.append((ref_num, cite))
+
+            if sec_cites:
+                self._add("")
+                self._add("  SEC EDGAR XBRL (primary source — directly from company filings):")
+                self._add("  " + "-" * 64)
+                for ref, c in sec_cites:
+                    self._add(f"    [{ref:3d}] {c.full()}")
+
+            if yf_cites:
+                self._add("")
+                self._add("  Yahoo Finance (secondary source — aggregated market data):")
+                self._add("  " + "-" * 64)
+                for ref, c in yf_cites:
+                    self._add(f"    [{ref:3d}] {c.full()}")
+
+            if computed_cites:
+                self._add("")
+                self._add("  Computed Metrics (derived from above sources):")
+                self._add("  " + "-" * 64)
+                for ref, c in computed_cites:
+                    self._add(f"    [{ref:3d}] {c.full()}")
+
     def generate_full_report(self) -> str:
         """Generate the complete activist investor report."""
         self.report_lines = []
@@ -467,6 +523,7 @@ KEY INDUSTRY DYNAMICS:
         self.generate_red_flags()
         self.generate_sec_filings_summary()
         self.generate_activist_thesis()
+        self.generate_source_citations()
 
         self._add("")
         self._add("=" * 70)

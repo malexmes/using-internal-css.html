@@ -27,6 +27,7 @@ from config import COMPANIES
 from data_fetcher import fetch_all_data, MarketDataFetcher, SECEdgarFetcher
 from metrics_engine import ActivistMetricsEngine
 from report_generator import ReportGenerator
+from source_tracker import SourceTracker
 
 
 def run_full_analysis(target_companies: dict = None):
@@ -56,17 +57,19 @@ def run_full_analysis(target_companies: dict = None):
             "filings": [],
         }
 
-        # SEC EDGAR
+        # SEC EDGAR (with source tracking)
+        sec_tracker = SourceTracker(ticker)
         if info.get("cik"):
             print(f"    -> SEC EDGAR (CIK: {info['cik']})...")
             facts = sec_fetcher.get_company_facts(info["cik"])
             if facts:
                 company_data["sec_quarterly"] = sec_fetcher.extract_quarterly_metrics(
-                    facts, info["cik"])
+                    facts, info["cik"], tracker=sec_tracker)
 
             from data_fetcher import FilingAnalyzer
             fa = FilingAnalyzer()
             company_data["filings"] = fa.get_filing_details(info["cik"])
+        company_data["sec_tracker"] = sec_tracker
 
         # Yahoo Finance
         print(f"    -> Yahoo Finance...")

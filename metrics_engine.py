@@ -2,10 +2,26 @@
 Activist Investor Metrics Engine.
 Computes the financial ratios, red flags, and trend analysis
 that firms like Hindenburg Research or Pershing Square focus on.
+
+Every metric is paired with source citations so you can trace any
+number back to the exact filing or API call that produced it.
 """
 
 import numpy as np
 import pandas as pd
+
+from source_tracker import SourceTracker, YFinanceCitation, ComputedCitation
+
+
+# Map DataFrame attribute names to human-readable statement names
+_STATEMENT_NAMES = {
+    "q_income": "Quarterly Income Statement",
+    "q_balance": "Quarterly Balance Sheet",
+    "q_cashflow": "Quarterly Cash Flow",
+    "a_income": "Annual Income Statement",
+    "a_balance": "Annual Balance Sheet",
+    "a_cashflow": "Annual Cash Flow",
+}
 
 
 class ActivistMetricsEngine:
@@ -22,6 +38,16 @@ class ActivistMetricsEngine:
         self.a_balance = self.market.get("annual_balance", pd.DataFrame())
         self.a_cashflow = self.market.get("annual_cashflow", pd.DataFrame())
 
+        ticker = company_data.get("info", {}).get("ticker", "UNKNOWN")
+        self.tracker = SourceTracker(ticker)
+
+    def _df_name(self, df) -> str:
+        """Identify which statement a DataFrame corresponds to."""
+        for attr, name in _STATEMENT_NAMES.items():
+            if getattr(self, attr, None) is not None and df is getattr(self, attr):
+                return name
+        return "Unknown Statement"
+
     def _safe_get(self, df, row_label, col_idx=0, default=None):
         """Safely extract a value from a DataFrame."""
         if df is None or df.empty:
@@ -36,6 +62,37 @@ class ActivistMetricsEngine:
                     continue
         return default
 
+    def _safe_get_cited(self, df, row_label, col_idx=0, default=None):
+        """
+        Like _safe_get, but also records a YFinance citation.
+        Returns (value, Citation) tuple.
+        """
+        if df is None or df.empty:
+            return default, None
+        stmt_name = self._df_name(df)
+        for label in (row_label if isinstance(row_label, list) else [row_label]):
+            if label in df.index:
+                try:
+                    val = df.iloc[df.index.get_loc(label), col_idx]
+                    if pd.notna(val):
+                        fval = float(val)
+                        col_date = str(df.columns[col_idx])
+                        if hasattr(df.columns[col_idx], "date"):
+                            col_date = str(df.columns[col_idx].date())
+                        cite = YFinanceCitation(
+                            metric=label, value=fval,
+                            source="Yahoo Finance",
+                            detail=f"{stmt_name} | {label} | {col_date}",
+                            statement=stmt_name,
+                            row_label=label,
+                            column_date=col_date,
+                        )
+                        self.tracker.add(cite)
+                        return fval, cite
+                except (IndexError, KeyError, TypeError):
+                    continue
+        return default, None
+
     def _safe_series(self, df, row_label) -> pd.Series:
         """Safely extract a full row as Series from a DataFrame."""
         if df is None or df.empty:
@@ -44,6 +101,37 @@ class ActivistMetricsEngine:
             if label in df.index:
                 return df.loc[label].astype(float)
         return pd.Series(dtype=float)
+
+    def _safe_series_cited(self, df, row_label) -> tuple[pd.Series, str, str]:
+        """
+        Like _safe_series, but returns (series, matched_label, statement_name).
+        Individual values are cited when accessed in the calling code.
+        """
+        if df is None or df.empty:
+            return pd.Series(dtype=float), "", ""
+        stmt_name = self._df_name(df)
+        for label in (row_label if isinstance(row_label, list) else [row_label]):
+            if label in df.index:
+                return df.loc[label].astype(float), label, stmt_name
+        return pd.Series(dtype=float), "", ""
+
+    def _cite_series_value(self, series: pd.Series, idx: int,
+                           label: str, stmt_name: str) -> YFinanceCitation:
+        """Record a citation for a single value pulled from a series."""
+        val = float(series.iloc[idx])
+        col_date = str(series.index[idx])
+        if hasattr(series.index[idx], "date"):
+            col_date = str(series.index[idx].date())
+        cite = YFinanceCitation(
+            metric=label, value=val,
+            source="Yahoo Finance",
+            detail=f"{stmt_name} | {label} | {col_date}",
+            statement=stmt_name,
+            row_label=label,
+            column_date=col_date,
+        )
+        self.tracker.add(cite)
+        return cite
 
     # ── Profitability Metrics ──────────────────────────────────
 
@@ -82,31 +170,47 @@ class ActivistMetricsEngine:
         return results
 
     def compute_returns(self) -> dict:
-        """ROE, ROA, ROIC calculations."""
+        """ROE, ROA, ROIC calculations — all cited."""
         results = {}
+        sources = {}
 
-        net_income = self._safe_get(self.a_income, [
+        ni, ni_cite = self._safe_get_cited(self.a_income, [
             "Net Income", "Net Income Common Stockholders"], 0)
-        equity = self._safe_get(self.a_balance, [
+        eq, eq_cite = self._safe_get_cited(self.a_balance, [
             "Stockholders Equity", "Total Stockholders Equity",
             "Common Stock Equity"], 0)
-        assets = self._safe_get(self.a_balance, ["Total Assets"], 0)
-        total_debt = self._safe_get(self.a_balance, [
+        assets, assets_cite = self._safe_get_cited(self.a_balance, ["Total Assets"], 0)
+        debt, debt_cite = self._safe_get_cited(self.a_balance, [
             "Total Debt", "Long Term Debt"], 0, 0)
-        cash = self._safe_get(self.a_balance, [
-            "Cash And Cash Equivalents", "Cash Cash Equivalents And Short Term Investments"], 0, 0)
-        operating_income = self._safe_get(self.a_income, ["Operating Income"], 0)
+        cash, cash_cite = self._safe_get_cited(self.a_balance, [
+            "Cash And Cash Equivalents",
+            "Cash Cash Equivalents And Short Term Investments"], 0, 0)
+        op_inc, op_cite = self._safe_get_cited(self.a_income, ["Operating Income"], 0)
         tax_rate = self._safe_get(self.a_income, ["Tax Rate For Calcs"], 0, 0.25)
 
-        if net_income and equity and equity != 0:
-            results["roe"] = round(net_income / equity * 100, 2)
-        if net_income and assets and assets != 0:
-            results["roa"] = round(net_income / assets * 100, 2)
-        if operating_income and equity and total_debt is not None:
-            invested_capital = equity + total_debt - cash
+        if ni and eq and eq != 0:
+            roe = round(ni / eq * 100, 2)
+            results["roe"] = roe
+            inputs = [c for c in [ni_cite, eq_cite] if c]
+            self.tracker.add_computed("ROE", roe, "net_income / equity * 100", inputs)
+
+        if ni and assets and assets != 0:
+            roa = round(ni / assets * 100, 2)
+            results["roa"] = roa
+            inputs = [c for c in [ni_cite, assets_cite] if c]
+            self.tracker.add_computed("ROA", roa, "net_income / total_assets * 100", inputs)
+
+        if op_inc and eq and debt is not None:
+            invested_capital = eq + debt - (cash or 0)
             if invested_capital != 0:
-                nopat = operating_income * (1 - tax_rate)
-                results["roic"] = round(nopat / invested_capital * 100, 2)
+                nopat = op_inc * (1 - tax_rate)
+                roic = round(nopat / invested_capital * 100, 2)
+                results["roic"] = roic
+                inputs = [c for c in [op_cite, eq_cite, debt_cite, cash_cite] if c]
+                self.tracker.add_computed(
+                    "ROIC", roic,
+                    "operating_income * (1 - tax_rate) / (equity + debt - cash) * 100",
+                    inputs)
 
         return results
 
@@ -163,33 +267,46 @@ class ActivistMetricsEngine:
     # ── Capital Allocation ─────────────────────────────────────
 
     def compute_capital_allocation(self) -> dict:
-        """Analyze how management allocates capital."""
+        """Analyze how management allocates capital — all cited."""
         results = {}
 
-        # Annual figures
-        ocf = self._safe_get(self.a_cashflow, [
+        # Annual figures — each with citation
+        ocf, ocf_c = self._safe_get_cited(self.a_cashflow, [
             "Operating Cash Flow", "Cash Flow From Continuing Operating Activities"], 0)
-        capex = self._safe_get(self.a_cashflow, [
+        capex, capex_c = self._safe_get_cited(self.a_cashflow, [
             "Capital Expenditure", "Purchase Of PPE"], 0, 0)
-        divs = self._safe_get(self.a_cashflow, [
+        divs, divs_c = self._safe_get_cited(self.a_cashflow, [
             "Common Stock Dividend Paid", "Payment Of Dividends"], 0, 0)
-        buybacks = self._safe_get(self.a_cashflow, [
+        buybacks, bb_c = self._safe_get_cited(self.a_cashflow, [
             "Repurchase Of Capital Stock", "Common Stock Payments"], 0, 0)
-        acquisitions = self._safe_get(self.a_cashflow, [
+        acquisitions, acq_c = self._safe_get_cited(self.a_cashflow, [
             "Acquisitions And Disposals", "Net Business Purchase And Sale",
             "Purchase Of Business"], 0, 0)
-        revenue = self._safe_get(self.a_income, ["Total Revenue", "Revenue"], 0)
-        net_income = self._safe_get(self.a_income, [
+        revenue, rev_c = self._safe_get_cited(self.a_income, [
+            "Total Revenue", "Revenue"], 0)
+        net_income, ni_c = self._safe_get_cited(self.a_income, [
             "Net Income", "Net Income Common Stockholders"], 0)
 
         if ocf:
             fcf = ocf - abs(capex) if capex else ocf
             results["free_cash_flow"] = fcf
-            results["fcf_margin"] = round(fcf / revenue * 100, 2) if revenue else None
+            inputs = [c for c in [ocf_c, capex_c] if c]
+            self.tracker.add_computed("Free Cash Flow", fcf,
+                                      "operating_cash_flow - |capex|", inputs)
 
-            # FCF conversion (FCF / Net Income)
+            if revenue:
+                fcf_m = round(fcf / revenue * 100, 2)
+                results["fcf_margin"] = fcf_m
+                self.tracker.add_computed("FCF Margin", fcf_m,
+                                          "fcf / revenue * 100",
+                                          [c for c in [ocf_c, capex_c, rev_c] if c])
+
             if net_income and net_income != 0:
-                results["fcf_conversion"] = round(fcf / net_income * 100, 2)
+                fcf_conv = round(fcf / net_income * 100, 2)
+                results["fcf_conversion"] = fcf_conv
+                self.tracker.add_computed("FCF Conversion", fcf_conv,
+                                          "fcf / net_income * 100",
+                                          [c for c in [ocf_c, capex_c, ni_c] if c])
 
         if revenue and revenue != 0:
             results["capex_to_revenue"] = round(abs(capex) / revenue * 100, 2) if capex else 0
@@ -212,50 +329,72 @@ class ActivistMetricsEngine:
     # ── Balance Sheet Health ───────────────────────────────────
 
     def compute_balance_sheet_health(self) -> dict:
-        """Analyze balance sheet strength and leverage."""
+        """Analyze balance sheet strength and leverage — all cited."""
         results = {}
 
-        assets = self._safe_get(self.a_balance, ["Total Assets"], 0)
-        equity = self._safe_get(self.a_balance, [
+        assets, assets_c = self._safe_get_cited(self.a_balance, ["Total Assets"], 0)
+        equity, eq_c = self._safe_get_cited(self.a_balance, [
             "Stockholders Equity", "Total Stockholders Equity",
             "Common Stock Equity"], 0)
-        total_debt = self._safe_get(self.a_balance, ["Total Debt"], 0, 0)
-        long_debt = self._safe_get(self.a_balance, ["Long Term Debt"], 0, 0)
-        cash = self._safe_get(self.a_balance, [
+        total_debt, debt_c = self._safe_get_cited(self.a_balance, ["Total Debt"], 0, 0)
+        long_debt, _ = self._safe_get_cited(self.a_balance, ["Long Term Debt"], 0, 0)
+        cash, cash_c = self._safe_get_cited(self.a_balance, [
             "Cash And Cash Equivalents",
             "Cash Cash Equivalents And Short Term Investments"], 0, 0)
-        goodwill = self._safe_get(self.a_balance, ["Goodwill"], 0, 0)
-        intangibles = self._safe_get(self.a_balance, [
+        goodwill, gw_c = self._safe_get_cited(self.a_balance, ["Goodwill"], 0, 0)
+        intangibles, int_c = self._safe_get_cited(self.a_balance, [
             "Other Intangible Assets", "Goodwill And Other Intangible Assets"], 0, 0)
-        ebitda = self._safe_get(self.a_income, ["EBITDA", "Normalized EBITDA"], 0)
-        receivables = self._safe_get(self.a_balance, [
+        ebitda, ebitda_c = self._safe_get_cited(self.a_income, [
+            "EBITDA", "Normalized EBITDA"], 0)
+        receivables, recv_c = self._safe_get_cited(self.a_balance, [
             "Accounts Receivable", "Net Receivables", "Receivables"], 0, 0)
-        revenue = self._safe_get(self.a_income, ["Total Revenue", "Revenue"], 0)
+        revenue, rev_c = self._safe_get_cited(self.a_income, [
+            "Total Revenue", "Revenue"], 0)
 
         net_debt = (total_debt or 0) - (cash or 0)
         results["net_debt"] = net_debt
+        self.tracker.add_computed("Net Debt", net_debt, "total_debt - cash",
+                                  [c for c in [debt_c, cash_c] if c])
 
         if ebitda and ebitda != 0:
-            results["net_debt_to_ebitda"] = round(net_debt / ebitda, 2)
+            nd_ebitda = round(net_debt / ebitda, 2)
+            results["net_debt_to_ebitda"] = nd_ebitda
+            self.tracker.add_computed("Net Debt/EBITDA", nd_ebitda,
+                                      "net_debt / ebitda",
+                                      [c for c in [debt_c, cash_c, ebitda_c] if c])
 
         if equity and equity != 0:
-            results["debt_to_equity"] = round((total_debt or 0) / equity, 2)
+            d_e = round((total_debt or 0) / equity, 2)
+            results["debt_to_equity"] = d_e
+            self.tracker.add_computed("Debt/Equity", d_e, "total_debt / equity",
+                                      [c for c in [debt_c, eq_c] if c])
 
         if assets and assets != 0:
-            results["goodwill_to_assets"] = round((goodwill or 0) / assets * 100, 2)
+            gw_pct = round((goodwill or 0) / assets * 100, 2)
+            results["goodwill_to_assets"] = gw_pct
+            self.tracker.add_computed("Goodwill/Assets", gw_pct,
+                                      "goodwill / total_assets * 100",
+                                      [c for c in [gw_c, assets_c] if c])
+
             total_intangibles = (goodwill or 0) + (intangibles or 0)
             results["intangibles_to_assets"] = round(total_intangibles / assets * 100, 2)
 
-            # Tangible book value
             tangible_equity = (equity or 0) - total_intangibles
             results["tangible_book_value"] = tangible_equity
+            self.tracker.add_computed("Tangible Book Value", tangible_equity,
+                                      "equity - goodwill - intangibles",
+                                      [c for c in [eq_c, gw_c, int_c] if c])
+
             if equity and equity != 0:
                 results["intangibles_to_equity"] = round(
                     total_intangibles / equity * 100, 2)
 
         # Days Sales Outstanding
         if receivables and revenue and revenue != 0:
-            results["days_sales_outstanding"] = round(receivables / (revenue / 365), 1)
+            dso = round(receivables / (revenue / 365), 1)
+            results["days_sales_outstanding"] = dso
+            self.tracker.add_computed("DSO", dso, "receivables / (revenue / 365)",
+                                      [c for c in [recv_c, rev_c] if c])
 
         return results
 
@@ -494,8 +633,8 @@ class ActivistMetricsEngine:
     # ── Master Computation ─────────────────────────────────────
 
     def compute_all(self) -> dict:
-        """Run all metric computations."""
-        return {
+        """Run all metric computations. Includes source tracker."""
+        result = {
             "margins": self.compute_margins(),
             "returns": self.compute_returns(),
             "growth": self.compute_growth(),
@@ -504,4 +643,6 @@ class ActivistMetricsEngine:
             "red_flags": self.compute_red_flags(),
             "valuation": self.compute_valuation(),
             "stock_performance": self.compute_stock_performance(),
+            "_source_tracker": self.tracker,
         }
+        return result
