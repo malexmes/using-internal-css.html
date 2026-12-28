@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<title>London Phone Snatcher</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="A five-minute arcade game on a hire bike in a 3D London. Ride past people on their phones, take what you can carry and reach a fence before the police reach you. Free, in the browser, made for phones.">
+<meta name="author" content="Andrew Jude Rajanathan">
+<meta name="theme-color" content="#0d0f12">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Phone Snatcher">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="en_GB">
+<meta property="og:title" content="London Phone Snatcher">
+<meta property="og:description" content="Five minutes, one hire bike and a city that will not look up. An arcade game in a 3D London, in the browser.">
+<meta property="og:image" content="https://malexmes.github.io/using-internal-css.html/share.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="The title screen of London Phone Snatcher over a London street">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="./icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="./icon-180.png">
+<link rel="manifest" href="./manifest.webmanifest">
+  <link rel="stylesheet" href="./assets/app-RxsK9vH_.css">
+<meta property="og:url" content="https://malexmes.github.io/using-internal-css.html/">
+<link rel="canonical" href="https://malexmes.github.io/using-internal-css.html/">
+</head>
+<body>
+<canvas id="view" tabindex="0"></canvas>
+<div id="ui"><div class="load keep"><h1>London Phone Snatcher<span>Mind your phone.</span></h1><p class="by">A game by Andrew Jude Rajanathan</p><p role="status">Unfolding the map</p><div class="bar"><i></i></div></div></div>
+<script>(async () => { 
+  const at = self.APP = new URL('./assets/app-DB0do2Qd.js', document.baseURI).href;
+  if (!self.DecompressionStream) { document.querySelector('.load p').textContent = 'This browser is too old for the game. Please update it, or try another one.'; return; }
+  try {
+    const code = fetch('./assets/app-DB0do2Qd.z', { priority: 'high' });
+    for (const n of ['ground', 'buildings', 'streets', 'layout']) document.head.append(Object.assign(document.createElement('link'), { rel: 'preload', as: 'fetch', crossOrigin: 'anonymous', href: './data-f7dcb6a88c/' + n + '.z' }));
+    const r = await code;
+    if (!r.ok) throw r.status;
+    const b = await new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
+    document.head.append(Object.assign(document.createElement('script'), { type: 'importmap', textContent: JSON.stringify({ imports: { [at]: URL.createObjectURL(new Blob([b], { type: 'text/javascript' })) } }) })); } catch (e) { console.warn('zipped start failed', e); }
+  await import(at);
+})().catch(e => {
+  console.error(e);
+  const box = document.querySelector('.load');
+  box.className = 'err';
+  box.querySelector('p').textContent = 'London could not load. Check your connection, then reload the page. (' + String(e && e.message || e).slice(0, 140) + ')';
+});</script>
+</body>
+</html>
