@@ -16,10 +16,11 @@ function boxes(f) { // -> x, z, bearing, length, width, base, height, kind
 }
 const alone = typeof document === 'undefined'; let send = alone ? (m, t) => postMessage(m, t) : null, rest = () => {}; const post = (kind, o, t) => send({ kind, ...o }, t || []);
 /** The same work inside the page, for hosts that allow no workers: one section at a time, with a breath between them. */
-export async function here(base, to) { send = m => to(m); rest = () => new Promise(ok => setTimeout(ok, 60)); try { await run(base); } catch (err) { post('error', { message: String(err?.stack || err) }); } }
+export async function here(base, to, cut) { send = m => to(m); rest = () => new Promise(ok => setTimeout(ok, 60)); try { await run(base, cut); } catch (err) { post('error', { message: String(err?.stack || err) }); } }
 
-if (alone) onmessage = async e => { try { await run(e.data.base); } catch (err) { post('error', { message: String(err?.stack || err) }); } };
-async function run(base) {
+if (alone) onmessage = async e => { try { await run(e.data.base, e.data.cut); } catch (err) { post('error', { message: String(err?.stack || err) }); } };
+/** cut: 2 on a phone, which keeps these maps at half size: they are painted that small to begin with, in a quarter of the memory. */
+async function run(base, cut = 1) {
   const M = await load(base + 'hz-map.json'), [NB, FB] = await Promise.all([load(base + 'hz-near.json'), load(base + 'hz-far.json')]), { box: B, fine: F, ride: R } = M, H = M.get('hill'), hn = M.nx, hm = H.length / hn;
   await rest(); // ---- the lie of the land: a smooth surface through a 400 m grid
   const at = (i, j) => H[clamp(j, 0, hm - 1) * hn + clamp(i, 0, hn - 1)], cr = (a, b, c, d, t) => b + .5 * t * (c - a + t * (2 * a - 5 * b + 4 * c - d + t * (3 * (b - c) + d - a)));
@@ -32,7 +33,7 @@ async function run(base) {
   const corner = (o, d, sc, add = 0) => { const c = Math.cos(o[d + 2]), s = Math.sin(o[d + 2]), l = (o[d + 3] + add) / 2 * sc, w = (o[d + 4] + add) / 2 * sc; return [c * l - s * w, s * l + c * w, c * l + s * w, s * l - c * w]; };
 
   await rest(); // ---- the detailed map, 3 m to a dot: red = distance to the road edge, green = planted, blue = water, alpha = distance to the railway
-  const fw = 4864, px = (F[2] - F[0]) / fw, fh = Math.round((F[3] - F[1]) / px), cv = new OffscreenCanvas(fw, fh), g = cv.getContext('2d', { willReadFrequently: true }); g.fillStyle = '#000'; g.fillRect(0, 0, fw, fh);
+  const fw = 4864 / cut, px = (F[2] - F[0]) / fw, fh = Math.floor(Math.round((F[3] - F[1]) / (px / cut)) / cut), cv = new OffscreenCanvas(fw, fh), g = cv.getContext('2d', { willReadFrequently: true }); g.fillStyle = '#000'; g.fillRect(0, 0, fw, fh);
   const trace = (g, L, i, x0, z0, s, shut) => { const p = L.p, a = L.at[i], b = L.at[i + 1]; g.moveTo((p[a * 2] - x0) * s, (p[a * 2 + 1] - z0) * s); for (let j = a + 1; j < b; j++) g.lineTo((p[j * 2] - x0) * s, (p[j * 2 + 1] - z0) * s); if (shut) g.closePath(); };
   const shapes = (g, x0, z0, s, style) => { for (let c = 1; c < 10; c++) { const f = style(c); if (!f) continue; g.fillStyle = f; for (let i = 0; i < areas.n;) { if ((areas.c[i] & 15) !== c) { i++; continue; } g.beginPath(); do { trace(g, areas, i, x0, z0, s, true); i++; } while (i < areas.n && areas.c[i] & 16); g.fill('evenodd'); } } };
   shapes(g, F[0], F[1], 1 / px, c => c < 2 ? null : c === 9 ? '#00f' : c === 8 ? '#0ff' : c === 7 ? '#0f0' : c === 6 ? '#080' : '#0b0'); g.globalCompositeOperation = 'lighter'; g.fillStyle = '#f00'; for (let d = 0; d < near.length; d += 8) { const [a, b, c, e] = corner(near, d, 1 / px), x = (near[d] - F[0]) / px, y = (near[d + 1] - F[1]) / px; g.beginPath(); g.moveTo(x + a, y + b); g.lineTo(x + c, y + e); g.lineTo(x - a, y - b); g.lineTo(x - c, y - e); g.fill(); }
@@ -67,7 +68,7 @@ async function run(base) {
     for (const [k, L] of T) { const f0 = k >= 1e6, s = f0 ? 4096 : 1024, q = k % 1e6, x0 = B[0] + (q % 100 + .5) * s, z0 = B[1] + (Math.floor(q / 100) + .5) * s, n = L.length / 4, o = Array.from({ length: n }, (_, i) => i).sort((a, b) => hash(a, 9) - hash(b, 9)), a = new Float32Array(L.length); o.forEach((i, j) => { a[j * 4] = L[i * 4] - x0; a[j * 4 + 1] = L[i * 4 + 1]; a[j * 4 + 2] = L[i * 4 + 2] - z0; a[j * 4 + 3] = L[i * 4 + 3]; }); post('trees', { a, x: x0, z: z0, size: s, far: f0 }, [a.buffer]); } }
 
   await rest(); // ---- the map of everything, 9 m to a dot: colour with water in alpha, and how much lamp light falls where
-  { const W = 4096, s = W / (B[2] - B[0]), hh = Math.round((B[3] - B[1]) * s), c = new OffscreenCanvas(W, hh), g = c.getContext('2d', { willReadFrequently: true }); const gr = g.createRadialGradient((1100 - B[0]) * s, -B[1] * s, 3500 * s, (1100 - B[0]) * s, -B[1] * s, 12000 * s); gr.addColorStop(0, '#75715f'); gr.addColorStop(.5, '#6d7156'); gr.addColorStop(1, '#697450'); g.fillStyle = gr; g.fillRect(0, 0, W, hh);
+  { const W = 4096 / cut, s = W / (B[2] - B[0]), hh = Math.floor(Math.round((B[3] - B[1]) * s * cut) / cut), c = new OffscreenCanvas(W, hh), g = c.getContext('2d', { willReadFrequently: true }); const gr = g.createRadialGradient((1100 - B[0]) * s, -B[1] * s, 3500 * s, (1100 - B[0]) * s, -B[1] * s, 12000 * s); gr.addColorStop(0, '#75715f'); gr.addColorStop(.5, '#6d7156'); gr.addColorStop(1, '#697450'); g.fillStyle = gr; g.fillRect(0, 0, W, hh);
     shapes(g, B[0], B[1], s, q => [0, '#8b8881', '#868a55', '#5b6a40', '#686c48', '#626642', '#61763f', '#3a4c2e', '#4f5548', '#54574b'][q]);
     for (const [L, w0, col] of [[rails, 7, '#6a625a']]) { g.strokeStyle = col; g.lineWidth = w0 * s; g.beginPath(); for (let i = 0; i < L.n; i++) trace(g, L, i, B[0], B[1], s); g.stroke(); }
     for (const q of [6, 5, 4, 3, 2, 1, 0]) { g.strokeStyle = q > 3 ? '#807d77' : '#77756f'; for (let b = 0; b < 8; b++) { g.beginPath(); let any = 0; for (let i = 0; i < roads.n; i++) if ((roads.c[i] & 7) === q && roads.c[i] >> 5 === b) { trace(g, roads, i, B[0], B[1], s); any = 1; } if (any) { g.lineWidth = (4 + b * 2.4 + 3) * s; g.stroke(); } } }

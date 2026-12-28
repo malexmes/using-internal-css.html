@@ -27,9 +27,6 @@ const HASH = 'float hh(vec2 p) { vec3 q = fract(vec3(p.xyx) * .1031); q += dot(q
 const SH = phone ? 1024 : 4096, SUN = `uniform sampler2DShadow tSun; uniform mat4 uSunM; uniform float uSunOn; float hzSun(vec3 w) { if (uSunOn < .5) return 1.; vec3 p = (uSunM * vec4(w, 1.)).xyz * .5 + .5; if (p.x < 0. || p.y < 0. || p.x > 1. || p.y > 1.) return 1.; vec2 e = vec2(.6 / ${SH}.); float s = 0.; for (int i = 0; i < 4; i++) s += texture(tSun, vec3(p.xy + e * vec2(i & 1, i >> 1) * 2. - e, p.z)); return s * .25; }`;
 const WARM = 'vec3 warm(float k) { return k < 2.5 ? vec3(1., .46, .12) : k < 5.5 ? vec3(1., .64, .29) : vec3(1., .8, .54); }';
 
-/** A picture at half its width and height. */
-function half(a, w, h, n) { const W = w >> 1, H = h >> 1, o = new Uint8Array(W * H * n), r = w * n; for (let y = 0; y < H; y++) for (let x = 0, i = y * 2 * r, j = y * W * n; x < W; x++, i += n) for (let k = 0; k < n; k++, i++, j++) o[j] = a[i] + a[i + n] + a[i + r] + a[i + r + n] + 2 >> 2; return o; }
-
 export class Horizon {
   constructor(scene, sky, { renderer, ground, base = './data/' } = {}) {
     this.scene = scene; this.sky = sky; this.r = renderer; this.base = base; this.queue = []; this.fresh = []; this.tiles = []; this.done = false; this.loaded = new Promise(r => this.ok = r); this.group = new THREE.Group(); this.group.name = 'horizon'; this.air = new THREE.Group(); this.air.visible = false; this.group.add(this.air); scene.add(this.group); scene.userData.horizon = this;
@@ -172,8 +169,8 @@ export class Horizon {
       }
       this.queue.push(m);
     };
-    const alone = () => { if (own || heard) return; own = true; this.worker?.terminate(); this.worker = null; import('./horizon-worker.js').then(m => m.here(base, get)).catch(e => { console.warn('horizon: ' + e.message); this.ok(false); }); }; // no workers here: the page does it itself
-    try { const w = this.worker = new Worker(new URL('./horizon-worker.js', import.meta.url), { type: 'module' }); w.onmessage = e => { if (!own) get(e.data); }; w.onerror = e => { e.preventDefault?.(); if (heard) this.ok(false); else alone(); }; w.postMessage({ base }); } catch { alone(); }
+    const alone = () => { if (own || heard) return; own = true; this.worker?.terminate(); this.worker = null; import('./horizon-worker.js').then(m => m.here(base, get, phone ? 2 : 1)).catch(e => { console.warn('horizon: ' + e.message); this.ok(false); }); }; // no workers here: the page does it itself
+    try { const w = this.worker = new Worker(new URL('./horizon-worker.js', import.meta.url), { type: 'module' }); w.onmessage = e => { if (!own) get(e.data); }; w.onerror = e => { e.preventDefault?.(); if (heard) this.ok(false); else alone(); }; w.postMessage({ base, cut: phone ? 2 : 1 }); } catch { alone(); }
   }
   take(ms = 4) {
     const t = performance.now(); for (const o of this.fresh) { o.frustumCulled = o.userData.cull; if (o.userData.n) o.geometry.instanceCount = o.userData.n; } this.fresh.length = 0;
@@ -194,7 +191,7 @@ export class Horizon {
     else if (q.kind === 'beacons') { const own = this.marks.beacons, p = new Float32Array(q.p.length + own.length); p.set(q.p); p.set(own, q.p.length); this.beacons = this.points(p, 3, this.mBeacon); }
     else if (q.kind === 'done') { for (const o of this.stand) this.air.remove(o); this.worker?.terminate(); this.done = true; this.shotKey = null; this.ok(true); }
     else { // a picture, one strip a frame
-      const n = q.data.length / (q.w * q.h), dst = this.tex[q.kind], rows = Math.min(q.h - (q.y ||= 0), n === 1 ? 480 : 120), all = q.data.subarray(q.y * q.w * n, (q.y + rows) * q.w * n), s = phone ? new THREE.DataTexture(half(all, q.w, rows, n), q.w >> 1, rows >> 1, dst.format, THREE.UnsignedByteType) : new THREE.DataTexture(all, q.w, rows, dst.format, THREE.UnsignedByteType); s.unpackAlignment = 1; dst.unpackAlignment = 1; dst.generateMipmaps = q.y + rows >= q.h; if (s.image.height) this.r.copyTextureToTexture(s, dst, null, new THREE.Vector2(0, phone ? q.y >> 1 : q.y)); s.dispose(); q.y += rows; if (q.y < q.h) return 'more'; q.data = null; }
+      const n = q.data.length / (q.w * q.h), dst = this.tex[q.kind], rows = Math.min(q.h - (q.y ||= 0), n === 1 ? 480 : 120), all = q.data.subarray(q.y * q.w * n, (q.y + rows) * q.w * n), s = new THREE.DataTexture(all, q.w, rows, dst.format, THREE.UnsignedByteType); s.unpackAlignment = 1; dst.unpackAlignment = 1; dst.generateMipmaps = q.y + rows >= q.h; if (s.image.height) this.r.copyTextureToTexture(s, dst, null, new THREE.Vector2(0, q.y)); s.dispose(); q.y += rows; if (q.y < q.h) return 'more'; q.data = null; }
   }
   /** A piece of the map now stands where the plain houses were. */
   widen() { this.u.uMore.value = MORE.flat(); this.shotKey = null; this.low = 'new'; }

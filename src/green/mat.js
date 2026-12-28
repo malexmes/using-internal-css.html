@@ -3,7 +3,7 @@
 // kind 0 is a leaf card, 1 to 6 a bark, 7 plain painted stuff (pots, soil, iron), 8 the solid heart of a clipped hedge, painted with leaves so that no gap shows a bare box. Leaf cards are ranked: far away the lower ranks stay and grow, so a crown thins without a jump.
 import { picture } from '../net.js';
 import * as THREE from 'three';
-import { drop } from '../lean.js';
+import { drop, lean, phone } from '../lean.js';
 import { U } from '../data.js';
 
 export const TILE = Object.fromEntries(['planeA', 'planeB', 'planeC', 'lime', 'chestnut', 'cherry', 'birch', 'holly', 'box', 'willow', 'ivy', 'laurel', 'flowerA', 'flowerB', 'tall', 'lawn'].map((n, i) => [n, i]));
@@ -22,6 +22,7 @@ export function leafSheet(im) {
   for (let i = L.length - 2; i >= 0; i--) { const { data: a, width: w } = L[i], b = L[i + 1].data, h = w >> 1; for (let y = 0; y < w; y++) for (let x = 0, k = y * w * 4; x < w; x++, k += 4) if (a[k + 3] < 8) { const o = ((y >> 1) * h + (x >> 1)) * 4; a[k] = b[o]; a[k + 1] = b[o + 1]; a[k + 2] = b[o + 2]; } }
   const cover = []; for (let i = 0; i < L.length; i++) { const { data: a, width: w } = L[i], T = w / N; if (T < 4) continue; for (let n = 0; n < 12; n++) { const x0 = n % N * T, y0 = (n >> 2) * T, H = new Uint32Array(256), m = [0, 0, 0]; let c = 0; for (let y = y0; y < y0 + T; y++) for (let x = x0; x < x0 + T; x++) { const k = (y * w + x) * 4, A = a[k + 3]; H[A]++; if (A > 60) { m[0] += a[k]; m[1] += a[k + 1]; m[2] += a[k + 2]; c++; } } if (!i) { let q = 0; for (let v = 107; v < 256; v++) q += H[v]; cover[n] = q / (T * T); continue; }
     let v = 255, q = 0; const want = cover[n] * T * T * (1 + .035 * i); while (v > 1 && q < want) q += H[v--]; const g = Math.min(1.6, Math.max(.6, 107 / (v + 1))), k1 = 1 + .15 * i; if (!c) continue; for (let e = 0; e < 3; e++) m[e] /= c; for (let y = y0; y < y0 + T; y++) for (let x = x0; x < x0 + T; x++) { const k = (y * w + x) * 4; for (let e = 0; e < 3; e++) a[k + e] = Math.max(6, Math.min(235, m[e] + (a[k + e] - m[e]) * k1)); a[k + 3] = Math.min(255, a[k + 3] * g); } } }
+  if (phone && lean) { L.shift(); t.image = { data: L[0].data, width: L[0].width, height: L[0].height }; } /* a phone starts from the second copy: a quarter of the memory */
   t.mipmaps = L; t.generateMipmaps = false; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.anisotropy = 8; t.colorSpace = THREE.SRGBColorSpace; t.needsUpdate = true; return drop(t);
 }
 let loading; export function load() {

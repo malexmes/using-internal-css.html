@@ -30,7 +30,7 @@ import { Pace } from './pace.js';
 import { wallSurface } from './facade/surface.js'; import { rooms } from './facade/shops.js';
 import { Pieces } from './pieces.js';
 import { settleDown, look as nearGround } from './settle.js';
-import { lean, shedAll, send, phone, sunMap } from './lean.js';
+import { lean, shedAll, send, phone, sunMap, sendPictures } from './lean.js';
 import { LiveRoads } from './live.js'; import { Now } from './now.js'; import { Devices } from './devices.js'; import { Buttons } from './buttons.js'; import { Record } from './record.js';
 import { Snatch } from './snatch/index.js';
 import { PATCHES } from './snatch/copy.js';
@@ -135,7 +135,7 @@ async function boot() {
     let want = new URLSearchParams(location.search).get('at'), tight = /[?&]tight\b/.test(location.search), tries = 0, stops = [], at = ''; try { want ||= JSON.parse(localStorage.getItem('london-phone-snatcher'))?.patch; const b = JSON.parse(localStorage.getItem('lps-boot') || 'null'); if (b && Date.now() - b.t < 600000) { tries = b.n; stops = b.card ? b.stops || [] : [...(b.stops || []), (b.bare ? 'small build: ' : '') + (b.at || 'the very start')].slice(-3); } } catch {}
     // A page that the phone closed for want of memory never says goodbye, so its mark is still there: the next try builds a smaller part, and after two failures the page says so and waits to be asked.
     const mark = n => { try { n ? localStorage.setItem('lps-boot', JSON.stringify({ n, t: Date.now(), at, stops, bare: !!self.LPS_BARE })) : localStorage.removeItem('lps-boot'); } catch {} }; if (tries >= 2) { const e = new Error('memory'); e.stops = stops; try { localStorage.setItem('lps-boot', JSON.stringify({ n: 1, t: Date.now(), stops: stops.slice(-1), card: 1 })); } catch {} throw e; }
-    tight ||= tries >= 1; self.LPS_BARE = tight; mark(tries + 1); { const f = ui.progress.bind(ui); ui.progress = (k, n) => { f(k, n); if (n && n !== at) { at = n; mark(tries + 1); } }; self.LPS_AT = n => { at = n; mark(tries + 1); }; } /* each step is written down as it starts, so a page the phone closes can say where */ addEventListener('pagehide', () => { if (!lost) mark(0); }); addEventListener('visibilitychange', () => { if (document.hidden && !lost) mark(0); }); /* put away while it was working: if the phone drops the page in the background, that was not a failed load */
+    tight ||= tries >= 1; self.LPS_BARE = tight; mark(tries + 1); { const f = ui.progress.bind(ui); ui.progress = (k, n) => { f(k, n); sendPictures(renderer); if (n && n !== at) { at = n; mark(tries + 1); } }; self.LPS_AT = n => { at = n; mark(tries + 1); }; } /* each step is written down as it starts, so a page the phone closes can say where */ addEventListener('pagehide', () => { if (!lost) mark(0); }); addEventListener('visibilitychange', () => { if (document.hidden && !lost) mark(0); }); /* put away while it was working: if the phone drops the page in the background, that was not a failed load */
     const here = PATCHES.filter(p => !p.piece || PIECES.some(q => q.id === p.piece)), P = here.find(p => p.id === want) || here[0], [x, z] = project(P.at[0], P.at[1]), [ax, az] = project(STARTS[0][1], STARTS[0][2]);
     region.set(P.id, x, z, tight ? SIZES.tight : SIZES.full, P.piece ? [[ax, az, 340]] : []); if (!P.piece) self.FROM ||= [x, z, P.at[2]];
   }

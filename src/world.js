@@ -82,7 +82,7 @@ export class World {
     for (const [slot, list] of slots) { let n = 0; for (const [p] of list) n += p.geo.attributes.position.count; const b = new THREE.BatchedMesh(list.length, n, 0, M[slot]); b.castShadow = !M[slot].userData.noShadow; b.receiveShadow = true; b.sortObjects = b.perObjectFrustumCulled = slot === 'clear' || slot === 'water'; b.name = 'far:' + slot; b.intersectsFrustum = f => f !== SUN || this.shades(f, b); if (b.castShadow) this.first ??= b; for (const [p, at, q] of list) { const id = b.addInstance(b.addGeometry(p.geo)); b.setMatrixAt(id, at); q.ids.push([b, id]); p.geo.dispose(); } this.scene.add(b); }
     for (const q of this.marks.slice(had)) cache.delete(q.id + 1 + false); this.last = null; return this;
   }
-  async add(id, list, o) { if (!CAT[id]) return null; const f = await new Fleet(this.scene, id, list, o).load(); if (f) this.fleets.push(f); return f; }
+  async add(id, list, o) { if (!CAT[id]) return null; if (region.on && !o?.live && !list.some(q => region.has(q.x, q.z, 60))) return null; /* a phone does not load what never stands in its part of London */ const f = await new Fleet(this.scene, id, list, o).load(); if (f) this.fleets.push(f); return f; }
   show(q, on) { if (q.on === on) return; q.on = on; if (q.far) q.far.visible = on; }
   // A batch sends its whole list to the graphics card whenever the list changes. So a landmark joins or leaves all of its batches at once,
   // when it comes into the picture or its shade does, and between those moments nothing is sent.

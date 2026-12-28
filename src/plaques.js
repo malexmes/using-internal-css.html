@@ -11,7 +11,7 @@ function draw(c, name, text) {
 export class Plaques {
   constructor(scene, list, data) {
     this.scene = scene; this.list = []; this.widen(list, data);
-    this.near = Array.from({ length: NEAR }, () => { const c = document.createElement('canvas'); c.width = c.height = 384; const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; const m = new THREE.Mesh(new THREE.CircleGeometry(R * .995, 32).rotateY(Math.PI), new THREE.MeshStandardMaterial({ map: t, roughness: .35 })); m.visible = false; scene.add(m); return { m, c, t, id: -1 }; }); this.wait = 0;
+    this.near = Array.from({ length: NEAR }, () => { const c = document.createElement('canvas'); c.width = c.height = 384; const t = new THREE.CanvasTexture(c); t.userData.live = true; /* painted afresh for each plaque that comes near */ t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; const m = new THREE.Mesh(new THREE.CircleGeometry(R * .995, 32).rotateY(Math.PI), new THREE.MeshStandardMaterial({ map: t, roughness: .35 })); m.visible = false; scene.add(m); return { m, c, t, id: -1 }; }); this.wait = 0;
   }
   /** Puts up plaques; more come with every piece of the map, whose name goes before their numbers. */
   widen(list, data, piece = '') {

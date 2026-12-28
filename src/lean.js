@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 
 export const lean = typeof location !== 'undefined' && !/[?&](film|keep)/.test(location.search);
+if (import.meta.env?.DEV && typeof self !== 'undefined' && self.__three) self.__three(THREE); // the memory tools (development only) ask to see what is made
 
 /** A painted picture, let go once it is on the card. Given a function, it is painted when a renderer first asks for it, and again for the album (viewer.js), which has a renderer of its own. */
 export function lettering(from) {
@@ -17,12 +18,32 @@ export const phone = typeof matchMedia === 'function' && (matchMedia('(pointer: 
  * Photographs that were loaded count too when they are colour pictures; pictures made of plain numbers and pictures that hold measurements are left alone. `texture.userData.whole = true` keeps one as it is. */
 if (phone && lean && typeof document !== 'undefined' && !/[?&]whole\b/.test(location.search)) {
   const d = Object.getOwnPropertyDescriptor(THREE.Texture.prototype, 'image'), half = new WeakMap(), canvas = im => im instanceof HTMLCanvasElement || (typeof OffscreenCanvas === 'function' && im instanceof OffscreenCanvas), photo = im => im instanceof HTMLImageElement || (typeof ImageBitmap === 'function' && im instanceof ImageBitmap);
-  Object.defineProperty(THREE.Texture.prototype, 'image', { configurable: true, set(v) { d.set.call(this, v); }, get() {
+  Object.defineProperty(THREE.Texture.prototype, 'image', { configurable: true, set(v) { d.set.call(this, v); used(v, this); }, get() {
     const im = d.get.call(this); if (!im || im.data || this.userData?.whole || this.isRenderTargetTexture || !(im.width * im.height > 1.2e5) || !(canvas(im) || (photo(im) && this.colorSpace === THREE.SRGBColorSpace))) return im;
     let q = half.get(im); if (q && q.v === this.version && q.c.width) return q.c;
     const c = document.createElement('canvas'); c.width = im.width >> 1; c.height = im.height >> 1; const g = c.getContext('2d'); if (!g) return im; g.imageSmoothingQuality = 'high'; g.drawImage(im, 0, 0, c.width, c.height); half.set(im, q = { c, v: this.version });
     setTimeout(() => { if (half.get(im) === q) half.delete(im); c.width = c.height = 0; }, 0); /* it is on the card by then */ return c;
   } });
+}
+/** On a phone a picture's source is let go the moment the picture is on the graphics card: a canvas is emptied, a decoded photograph is closed. Until then the phone holds every picture twice.
+ * Left alone: a picture the game paints again later (`texture.userData.live = true`), a source that more than one picture uses, and pictures made of plain numbers, whose makers decide (see drop).
+ * A picture that was let go cannot be sent again: asking for it does nothing, and says so while the game is being developed. */
+const uses = new WeakMap(), queue = [], isCanvas = im => (typeof HTMLCanvasElement === 'function' && im instanceof HTMLCanvasElement) || (typeof OffscreenCanvas === 'function' && im instanceof OffscreenCanvas);
+const used = (im, t) => { if (!im || typeof im !== 'object' || im.data || Array.isArray(im)) return; uses.set(im, (uses.get(im) || 0) + 1); if (t && phone && lean && isCanvas(im) && im.width * im.height >= 1e6) queue.push({ t: new WeakRef(t), at: performance.now() }); };
+/** On a phone a large painted picture goes to the graphics card soon after it is made, and not when its model first comes into view: until then its canvas would wait in memory, 16 MB or more each, for a van or a monument that may never be seen.
+ * Call it between frames. `most` is how many to send this time; each takes a few thousandths of a second. */
+export function sendPictures(renderer, most = Infinity) {
+  for (let i = 0; i < queue.length && most > 0;) { const q = queue[i], t = q.t.deref(); if (t && performance.now() - q.at < 60) { i++; continue; } /* still being set up */ queue.splice(i, 1); const im = t?.source?.data; if (!t || t.userData?.live || !t.version || !isCanvas(im) || !im.width) continue; try { renderer.initTexture(t); most--; } catch (e) { console.warn(e); } }
+}
+if (phone && lean && typeof document !== 'undefined' && !/[?&]whole\b/.test(location.search)) {
+  const P = THREE.Texture.prototype, mine = new WeakMap(), shared = new WeakMap(), gone = new WeakSet(), again = Object.getOwnPropertyDescriptor(P, 'needsUpdate'), copy = P.copy; let blank;
+  const letGo = t => { const s = t.source; if (!s || gone.has(s) || t.userData?.live || t.isRenderTargetTexture || t.isVideoTexture || shared.get(s) > 1) return; const own = Object.getOwnPropertyDescriptor(s, 'data'); if (own?.get) return; /* painted when asked for (lettering), which lets go of its own */
+    const im = s.data; if (!im || typeof im !== 'object' || uses.get(im) > 1) return;
+    try { if (isCanvas(im)) im.width = im.height = 0; else if (typeof ImageBitmap === 'function' && im instanceof ImageBitmap) { s.data = blank ??= Object.assign(document.createElement('canvas'), { width: 1, height: 1 }); im.close(); } else if (im instanceof HTMLImageElement) { s.data = blank ??= Object.assign(document.createElement('canvas'), { width: 1, height: 1 }); im.removeAttribute('src'); } else return; } catch { return; } gone.add(s); };
+  function after(t) { const f = mine.get(t); if (f) f(t); letGo(t); }
+  Object.defineProperty(P, 'onUpdate', { configurable: true, get() { return after; }, set(f) { if (!mine.has(this)) used(this.source?.data, this); mine.set(this, f || null); } }); // three sets this to nothing as it makes each picture, which is where the picture's source is first counted
+  Object.defineProperty(P, 'needsUpdate', { configurable: true, set(v) { if (v === true && gone.has(this.source)) { if (import.meta.env?.DEV) console.warn('picture asked for again after its source was let go (mark it userData.live): ' + (this.name || this.uuid), new Error().stack.split('\n').slice(2, 5).join(' < ')); return; } again.set.call(this, v); } });
+  P.copy = function (from) { copy.call(this, from); const s = this.source; if (s) shared.set(s, (shared.get(s) || 1) + 1); return this; }; // copies share one source: it stays, in case a copy with other settings is sent later
 }
 /** A shadow map is read from its depth. The colour picture that must come with it is never looked at: keep it to one byte a dot. */
 export const plainColour = rt => { rt.texture.format = THREE.RedFormat; rt.texture.generateMipmaps = false; return rt; };
