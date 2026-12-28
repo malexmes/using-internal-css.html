@@ -1,0 +1,13 @@
+node_modules
+dist/
+pub/
+work/
+venv/
+.DS_Store
+*.bak*
+*.log
+.env*
+# only used when filming; large and rebuilt by tools
+*.mp4
+!public/landing/*.mp4
+*.wav
