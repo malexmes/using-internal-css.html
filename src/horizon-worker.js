@@ -19,7 +19,7 @@ const alone = typeof document === 'undefined'; let send = alone ? (m, t) => post
 export async function here(base, to, cut) { send = m => to(m); rest = () => new Promise(ok => setTimeout(ok, 60)); try { await run(base, cut); } catch (err) { post('error', { message: String(err?.stack || err) }); } }
 
 if (alone) onmessage = async e => { try { await run(e.data.base, e.data.cut); } catch (err) { post('error', { message: String(err?.stack || err) }); } };
-/** cut: 2 on a phone, which keeps these maps at half size: they are painted that small to begin with, in a quarter of the memory. */
+/** cut: 4 on a phone, which keeps these maps at a quarter of the size each way: they are painted that small to begin with. */
 async function run(base, cut = 1) {
   const M = await load(base + 'hz-map.json'), [NB, FB] = await Promise.all([load(base + 'hz-near.json'), load(base + 'hz-far.json')]), { box: B, fine: F, ride: R } = M, H = M.get('hill'), hn = M.nx, hm = H.length / hn;
   await rest(); // ---- the lie of the land: a smooth surface through a 400 m grid
