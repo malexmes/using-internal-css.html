@@ -8,7 +8,7 @@ import { HEAT, POLICE, SPOTTER, at } from './rules.js';
 export class Heat {
   /** traffic: src/traffic.js. few: fewer cars, for a phone. */
   constructor(traffic, few) { this.traffic = traffic; this.few = few; const kind = id => traffic.types.findIndex(t => t.id === id); this.kind = kind('police_car'); this.moped = kind('delivery_moped'); this.reset(); }
-  reset() { this.hard = 0; this.level = 0; this.since = 99; this.collar = 0; this.near = 1e9; this.tick = 0; this.hunted = false; this.met = new WeakSet(); this.spotter = null; this.film = 0; this.spotNear = 1e9; this.spotFar = 0; this.spotRest = 0; this.shoutT = 0; this.standDown(); }
+  reset() { this.calm = 0; this.hard = 0; this.level = 0; this.since = 99; this.collar = 0; this.near = 1e9; this.tick = 0; this.hunted = false; this.met = new WeakSet(); this.spotter = null; this.film = 0; this.spotNear = 1e9; this.spotFar = 0; this.spotRest = 0; this.shoutT = 0; this.standDown(); }
   /** The whole level, 0 to 5. */
   get whole() { return Math.min(HEAT.most, Math.floor(this.level + 1e-6)); }
   /** What the police are like now: every whole level of heat makes them faster, keener and quicker to make an arrest (POLICE in rules.js). */
@@ -21,6 +21,8 @@ export class Heat {
   get chasing() { return this.traffic.v.filter(v => v.chase && !v.gone && v !== this.spotter); }
   /** A crime, and how much it is worth. The further into a run, the more of it is seen. */
   add(n) { this.level = clamp(this.level + n * at(HEAT.seen, this.hard), 0, HEAT.most); this.since = 0; }
+  /** Let go with a warning: everybody stands down, and for `calm` seconds nobody new is sent. */
+  letOff(calm) { this.level = 0; this.since = 0; this.hunted = false; this.calm = calm; this.spotRest = calm; this.standDown(); }
   /** Every pursuer becomes ordinary traffic again. */
   standDown() { for (const v of this.traffic.v) if (v.chase) this.release(v); this.spotter = null; this.film = 0; this.collar = 0; }
   send(v, R, siren) { v.chase = R.speed; v.kick = R.accel; v.state.siren = siren ? 1 : 0; v.think = 0; v.stuck = 0; if (v.way.length > 1) { v.way.length = 1; v.turns.length = 2; } v.end = 0; return v; }
@@ -34,6 +36,7 @@ export class Heat {
   update(dt, B, { carrying = 0, tracked = false, afoot = false, hard = 0 } = {}) {
     this.hard = hard; this.level = Math.max(this.level, at(HEAT.floor, hard)); const T = this.traffic, d = v => Math.hypot(v.x - B.x, v.z - B.z), news = [], F = this.force, rest = at(SPOTTER.rest, hard);
     this.since += dt; if (tracked) this.level = Math.min(HEAT.most, this.level + HEAT.tracked * dt);
+    if (this.calm > 0) { this.calm -= dt; this.collar = 0; this.near = this.spotNear = 1e9; return news; }
     const chasing = this.chasing; let near = 1e9; for (const v of chasing) near = Math.min(near, d(v)); this.near = near;
     // the spotter
     let sp = this.spotter; if (sp && (sp.gone || !sp.chase || sp.loose)) sp = this.spotter = null;

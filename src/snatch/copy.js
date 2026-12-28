@@ -85,6 +85,7 @@ export const SAY = {
   patrol: ['Patrol car', 'They saw the bag.'],
   pursuit: ['Police', 'Lose them. Cars cannot follow through parks and alleys.'],
   lost: ['Lost them', ''],
+  letOff: ['Nicked, and let off', 'They keep the bag. After three minutes there are no more warnings.', 'Nothing on you this time. After three minutes there are no more warnings.'],
   shy: ['The door stays shut', 'Not with a siren this close.'],
   shyFilm: ['The door stays shut', 'Not with a camera outside.'],
   spotter: ['A courier has clocked you', 'He films thieves and warns the street. Lose him.'],

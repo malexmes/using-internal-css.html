@@ -1,9 +1,9 @@
-// London Phone Snatcher: the game played on top of the city. A run lasts three minutes: ride past people who hold a phone, take it, and get the bag to a fence before the police get to you.
+// London Phone Snatcher: the game played on top of the city. A run lasts five minutes: ride past people who hold a phone, take it, and get the bag to a fence before the police get to you.
 // This file is the referee. The numbers are in rules.js, the words in copy.js, the display in hud.js. main.js calls drive(), update(), frame() and backdrop() once a step; nothing else in the city knows this game exists.
 import { clamp, damp, project, angleTo } from '../data.js';
 import { region } from '../region.js';
 import { PIECES } from '../pieces.js';
-import { RUN_SECONDS, REACH, PAY, ALERT_ODDS, HEAT, POLICE, SPOTTER, DROP, SPILL_LOSES, STRUGGLE, FIGHT, LEVEL, hardness, level, at } from './rules.js';
+import { RUN_SECONDS, LET_OFF, REACH, PAY, ALERT_ODDS, HEAT, POLICE, SPOTTER, DROP, SPILL_LOSES, STRUGGLE, FIGHT, LEVEL, hardness, level, at } from './rules.js';
 import { SHOUTS, KEPT, KNOCKED, SPOTTED, TUG, SQUARE, TAUNTS, LEVELS, SAY, ENDS, RANKS, PATCHES, RIDERS, TIPS } from './copy.js';
 import { inReach, about, handset, state, doing, who, take, startle, witnesses, alarm, holds } from './marks.js';
 import { Heat } from './heat.js';
@@ -126,7 +126,7 @@ export class Snatch {
     if (off && !this.wasOff && S.fight) this.chain = 0; else if (off && !this.wasOff) { this.chain = 0; this.sfx.spill(); const L = [...this.bag].sort((a, b) => b.value - a.value).slice(0, SPILL_LOSES); for (const b of L) { this.bag.splice(this.bag.indexOf(b), 1); this.lost += b.value; } hud.note(...(L.length ? [SAY.spill[0], `${L[0].name} is gone.`] : SAY.spillEmpty)); this.buzz(120); } this.wasOff = !!off; this.afoot = off === 'foot' && !S.on ? this.afoot + dt : 0; if (this.afoot > .9) { this.afoot = 0; g.A.key('recover'); }
     // the police
     for (const news of this.heat.update(dt, B, { carrying: this.bag.length, tracked: this.tracked, afoot: !!off && !S.fight /* a fight is trouble enough */, hard: this.hard })) {
-      if (news === 'nicked') return this.end('nicked'); if (news === 'pursuit') { hud.note(...SAY.pursuit, 3600); this.sfx.alert(); this.buzz(60); } else if (news === 'patrol') { hud.note(...SAY.patrol); this.sfx.alert(); } else if (news === 'lost') { hud.note(...SAY.lost, 1800); this.sfx.lost(); }
+      if (news === 'nicked') { if (RUN_SECONDS - this.t >= LET_OFF.seconds) return this.end('nicked'); this.letOff(); break; } if (news === 'pursuit') { hud.note(...SAY.pursuit, 3600); this.sfx.alert(); this.buzz(60); } else if (news === 'patrol') { hud.note(...SAY.patrol); this.sfx.alert(); } else if (news === 'lost') { hud.note(...SAY.lost, 1800); this.sfx.lost(); }
       else if (news === 'spotter') { hud.note(...SAY.spotter, 3600); this.sfx.alert(); } else if (news === 'filmed') { hud.note(...SAY.filmed, 3200); this.sfx.kept(); this.buzz(80); } else if (news === 'shook') { hud.note(...SAY.shook, 1800); this.sfx.lost(); }
       else if (news === 'shout') { const v = this.heat.spotter, P = g.traffic.people; if (v) { alarm(P, v.x, v.z, SPOTTER.shoutRange); hud.pop(pickFrom(SPOTTED, this.rnd()), 'say', [v.x, 2.3, v.z], g.camera); this.sfx.shout(); } }
     }
@@ -157,6 +157,8 @@ export class Snatch {
   }
   /** The bike has run into somebody (src/people.js). */
   knocked(p) { if (this.state !== 'run') return; this.chain = 0; if (!(Math.abs(this.lastKnock - this.t) < HEAT.knockEvery)) { this.lastKnock = this.t; this.heat.add(HEAT.knock); } /* by the run's own clock, which a pause stops */ this.sfx.knock(); this.hud.pop(SAY.knock, 'bad'); if (p) { alarm(this.g.traffic.people, p.x, p.z, 16); this.hud.pop(pickFrom(KNOCKED, this.rnd()), 'say', [p.x, p.y + 1.6, p.z], this.g.camera); } }
+  /** Nicked early in a run: the bag goes, the run does not. */
+  letOff() { const n = this.bag.length; this.lost += this.worth; this.bag = []; this.chain = 0; this.struggle.stop(); this.heat.letOff(LET_OFF.calm); this.hud.note(SAY.letOff[0], n ? SAY.letOff[1] : SAY.letOff[2], 4200); this.sfx.nicked(); this.buzz(300); }
   end(why) {
     const g = this.g, half = why === 'time' ? Math.round(this.worth * PAY.unbanked) : 0, total = this.cash + half, P = this.patch, S = this.saved, was = S.best[P.id] || 0; this.struggle.stop(); this.state = 'over'; this.heat.standDown(); this.drops.hide(); g.bike.grab = 0; g.A.hold('sprint', false); g.A.hold('brake', false);
     S.runs++; S.total += total; S.phones += this.taken; if (total > was) S.best[P.id] = total; this.save(); let rank = RANKS[0], next = null; for (const r of RANKS) if (total >= r[0]) rank = r; else { next = r; break; }

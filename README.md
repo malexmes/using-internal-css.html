@@ -4,7 +4,7 @@
 
 **Play it now: https://malexmes.github.io/LDN-Phone-Snatch-Game/**
 
-A three-minute arcade game in a 3D London, played in the browser and made for phones. You ride a hire bike past people who are busy with their phones, take what you can carry and get it to a fence before the police get to you.
+A five-minute arcade game in a 3D London, played in the browser and made for phones. You ride a hire bike past people who are busy with their phones, take what you can carry and get it to a fence before the police get to you.
 
 **How could it be better? [Tell me here](https://github.com/malexmes/LDN-Phone-Snatch-Game/issues/new?template=feedback.yml).** It takes a minute. You need a free GitHub account.
 
@@ -21,7 +21,7 @@ It is a work of fiction and a satire. Taking a phone from somebody's hand is a c
 | Inspired by | [Boris Snatches](https://boris-snatches.pages.dev/) by [kreb](https://x.com/kreb_ai), another game built on Boris Bikes ([its source](https://github.com/k-r-e-b/uk-phone-snatcher)). None of its code, pictures, words or music is used here |
 | Licence | [MIT](LICENSE), the same licence as Boris Bikes. Fork it, change it and publish your own |
 | Plays on | Any recent phone or computer browser. No install, no account, nothing to pay |
-| A run | Three minutes, one player |
+| A run | Five minutes, one player |
 | Where | Central London, East London and the north-west: start in the West End, on the South Bank, in St John's Wood, Primrose Hill, Swiss Cottage or Hampstead. On a computer more of the map loads as you ride. On a phone the game builds the patch you choose, about 800 metres across, and choosing another patch loads that one |
 | Made with | JavaScript, [three.js](https://threejs.org), Jolt Physics and Vite. No server is needed to host it |
 | Feedback | [Say what you think](../../issues/new/choose): what was fun, what was unfair, what broke |
@@ -41,25 +41,25 @@ It is a work of fiction and a satire. Taking a phone from somebody's hand is a c
 | Get noticed | Heat rises. First a courier with a helmet camera turns up, shouts so that the street looks up and films you. Then the police come |
 | Carry on with the heat up | Each bar of heat adds 20% to the next phone, and makes the police faster and quicker to nick you |
 | Take another phone | The level goes up, from 1 to 5, and never comes down. Everything above gets harder |
-| Let a police car stay close | The collar closes and the run ends. What you had already cashed in is yours |
+| Let a police car stay close | The collar closes. In the first three minutes they keep the bag and let you go. After that the run ends. What you had already cashed in is yours either way |
 
 Cars keep to the road. A bike does not have to: parks, alleys and the wrong way down a one-way street all lose a pursuer.
 
 ### It gets harder with every phone
 
-The level runs from 1 to 5 and is set by the phones taken in the run. It reaches 5 at the seventh phone. Cashing in does not bring it down.
+The level runs from 1 to 5 and is set by the phones taken in the run. It reaches 5 at the eleventh phone. Cashing in does not bring it down.
 
-| | Level 1 (no phones yet) | Level 3 (3 phones) | Level 5 (7 phones) |
+| | Level 1 (no phones yet) | Level 3 (5 phones) | Level 5 (11 phones) |
 |---|---|---|---|
-| An owner with their head down holds on | 8% of the time | 30% | 60% |
-| An owner who is looking holds on | 50% | 69% | 95% |
+| An owner with their head down holds on | 8% of the time | 32% | 60% |
+| An owner who is looking holds on | 50% | 70% | 95% |
 | Taps of Pull to win, and the time for them | 5 to 6 in 2.6 s | 7 to 8 in 2.4 s | 10 to 11 in 2.1 s |
 | Green part of the timing bar | 30% | 25% | 18% |
-| A lost struggle becomes a fight (with somebody who will have one) | 35% | 63% | Always |
+| A lost struggle becomes a fight (with somebody who will have one) | 35% | 65% | Always |
 | What they throw in a fight | 2, with 1.35 s to answer the first | 3, with 1.1 s | 5, with 0.7 s |
-| Dodges or blocks in a row before you can shove | 1 | 1 | 3 |
+| Dodges or blocks in a row before you can shove | 1 | 2 | 3 |
 | One that lands costs | Your best phone | Your best phone | Your 2 best phones |
-| Floored: the bag goes, and this share of your cash | 20% | 33% | 50% |
+| Floored: the bag goes, and this share of your cash | 20% | 34% | 50% |
 | Heat added by every crime | As listed | A third more | 80% more |
 | Heat never falls below | 0 | 0.7 bars | 1.6 bars |
 | A patrol car notices a full bag from | 26 m | 41 m | 60 m |

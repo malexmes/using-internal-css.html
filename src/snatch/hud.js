@@ -16,7 +16,7 @@ export class Hud {
   constructor(root, on) {
     this.root = root; this.on = on; this.v = new THREE.Vector3(); this.steer = 0; this.last = {}; const L = this.el = el('div', 'sn', '', root);
     // ---- the run
-    this.bar = el('div', 'sn-bar off', `<div class="sn-cash"><b>£0</b><span></span></div><div class="sn-clock"><b>3:00</b><span class="sn-fence">${ARROW}<em></em></span></div><div class="sn-heat"><div class="sn-pips">${'<i></i>'.repeat(5)}</div><em></em><span></span></div><button class="sn-pause" aria-label="Pause"><i></i><i></i></button>`, L);
+    this.bar = el('div', 'sn-bar off', `<div class="sn-cash"><b>£0</b><span></span></div><div class="sn-clock"><b>5:00</b><span class="sn-fence">${ARROW}<em></em></span></div><div class="sn-heat"><div class="sn-pips">${'<i></i>'.repeat(5)}</div><em></em><span></span></div><button class="sn-pause" aria-label="Pause"><i></i><i></i></button>`, L);
     this.cashEl = this.bar.querySelector('.sn-cash b'); this.bagEl = this.bar.querySelector('.sn-cash span'); this.clockEl = this.bar.querySelector('.sn-clock b'); this.fenceEl = this.bar.querySelector('.sn-fence'); this.heatEl = this.bar.querySelector('.sn-heat'); this.bonusEl = this.heatEl.querySelector('em'); this.bar.querySelector('.sn-pause').onclick = () => on.pause();
     this.marksEl = el('div', 'sn-marks', '', L); this.pool = [];
     this.cardEl = el('div', 'sn-card off', '<b></b><span></span>', L); this.popEl = el('div', 'sn-pops', '', L); this.noteEl = el('div', 'sn-note off', '<b></b><span></span>', L); this.noteEl.setAttribute('role', 'status');

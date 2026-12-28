@@ -1,7 +1,7 @@
 {
   "name": "London Phone Snatcher",
   "short_name": "Phone Snatcher",
-  "description": "A three-minute arcade game on a hire bike in a 3D London.",
+  "description": "A five-minute arcade game on a hire bike in a 3D London.",
   "lang": "en-GB",
   "start_url": "./",
   "scope": "./",

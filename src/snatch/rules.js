@@ -1,15 +1,21 @@
 // London Phone Snatcher: every number that shapes a run, in one place. Change these first when tuning.
 
 /** Seconds in a run. */
-export const RUN_SECONDS = 180;
+export const RUN_SECONDS = 300;
+
+/** An arrest this early in a run costs the bag, not the run: nobody's go is over in less than three minutes. */
+export const LET_OFF = {
+  seconds: 180, // ... after the start of the run
+  calm: 10, // seconds before the police or the courier come back
+};
 
 /**
  * The level of a run, 1 to 5. Every phone taken raises it, and it never comes down: the street gets angrier and the police keener, from easy to very hard, and quickly.
  * Below, a pair of numbers [a, b] is what something is at level 1 and at level 5; each phone taken moves it a step from the first to the second.
  */
 export const LEVEL = {
-  phones: 7, // phones taken at which it is as hard as it gets
-  at: [0, 1, 3, 5, 7], // phones taken at which levels 1 to 5 begin
+  phones: 11, // phones taken at which it is as hard as it gets
+  at: [0, 2, 5, 8, 11], // phones taken at which levels 1 to 5 begin
 };
 /** How far along a run is, 0 (easy) to 1 (very hard), for so many phones taken. */
 export const hardness = taken => Math.min(1, Math.max(0, taken) / LEVEL.phones);
