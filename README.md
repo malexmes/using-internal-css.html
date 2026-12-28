@@ -2,7 +2,7 @@
 
 **A game by Andrew Jude Rajanathan.**
 
-**Play it now: https://malexmes.github.io/using-internal-css.html/**
+**Play it now: https://malexmes.github.io/LDN-Phone-Snatch-Game/**
 
 A three-minute arcade game in a 3D London, played in the browser and made for phones. You ride a hire bike past people who are busy with their phones, take what you can carry and get it to a fence before the police get to you.
 

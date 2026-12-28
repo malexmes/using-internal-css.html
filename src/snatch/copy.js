@@ -6,7 +6,7 @@ export const FICTION = 'A work of fiction. Keep your own phone away from the ker
 /** Who made it, and where the source, the licence and the feedback page are. Change these in a fork. */
 export const MAKER = 'Andrew Jude Rajanathan';
 export const BYLINE = 'A game by ' + MAKER;
-export const REPO = 'https://github.com/malexmes/using-internal-css.html'; // where the source lives. GitHub forwards this address if the repository is renamed.
+export const REPO = 'https://github.com/malexmes/LDN-Phone-Snatch-Game'; // where the source lives. GitHub forwards this address if the repository is renamed.
 
 /** name, worth in pounds, how common, tracked: its owner can see where it is. */
 export const HANDSETS = [
