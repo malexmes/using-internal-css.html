@@ -149,4 +149,11 @@ export const FENCES = [
   ['Cellar, Westminster', 51.4975, -.1322], ['Arches, Bankside', 51.5065, -.1001], ['Lock-up, Holborn', 51.5176, -.1183], ['Mews, Belgravia', 51.4985, -.1541],
   ['Garage, St John’s Wood', 51.5338, -.1702], ['Mews, Primrose Hill', 51.5412, -.1557], ['Lock-up, Swiss Cottage', 51.5441, -.1741], ['Yard, Finchley Road', 51.5492, -.1829], ['Back lane, Hampstead', 51.5566, -.1768],
   ['Garage, South End Green', 51.5543, -.1662], ['Mews, Maida Vale', 51.5289, -.1832], ['Lock-up, Belsize Park', 51.5489, -.1652], ['Yard, Abbey Road', 51.5372, -.1795], ['Boathouse, Regent’s Park', 51.5265, -.1575],
+  // close to each start: a phone builds one patch at a time, and a run needs more than one way to cash in (src/region.js)
+  ['Back room, Chinatown', 51.5117, -.1311], ['Mews, St James’s', 51.5072, -.1352], ['Cellar, Golden Square', 51.5118, -.1372],
+  ['Garage, Wellington Road', 51.5347, -.1740], ['Lock-up, Allitsen Road', 51.5325, -.1668], ['Shed, Lord’s side', 51.5300, -.1722],
+  ['Yard, Gloucester Avenue', 51.5409, -.1525], ['Arch, Chalk Farm', 51.5441, -.1538], ['Garage, Fitzroy Road', 51.5397, -.1552],
+  ['Back door, Eton Avenue', 51.5446, -.1716], ['Yard, College Crescent', 51.5449, -.1766], ['Mews, Belsize Road', 51.5410, -.1790],
+  ['Cellar, Church Row', 51.5556, -.1795], ['Mews, Well Walk', 51.5585, -.1730], ['Lock-up, Downshire Hill', 51.5564, -.1712],
+  ['Shed, Gabriel’s Wharf', 51.5080, -.1100], ['Yard, Cornwall Road', 51.5055, -.1105], ['Store, Belvedere Road', 51.5040, -.1172],
 ];

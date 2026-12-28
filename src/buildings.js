@@ -13,6 +13,7 @@ import { STYLES } from './facade/index.js';
 import { PLAIN } from './facade/plain.js';
 import { Grid } from './streets.js';
 import { drop } from './lean.js';
+import { region } from './region.js';
 
 const TILE = 256;
 
@@ -259,6 +260,7 @@ export function buildBuildings(pack, sp, T, signs, scene, tick, skip, over = fal
   let k = 0;
   const one = i => {
     if (twice.has(i)) { undo = null; return; } const r0 = rings[i], r1 = rings[i + 1], P = ring.of(r0), n = P.length / 2; let cx = 0, cz = 0; for (let j = 0; j < n; j++) { cx += P[j * 2]; cz += P[j * 2 + 1]; } cx /= n; cz /= n;
+    if (!region.has(cx, cz, 30) && !(G.h[i] > 60 && region.has(cx, cz, 2600))) { undo = null; return; } // on a phone, only what stands round the ride: and the towers that show above it from further off
     const key = Math.floor(cx / TILE) + ',' + Math.floor(cz / TILE); if (!tiles.has(key)) tiles.set(key, { o: new Buf(faces) }); const { o } = tiles.get(key); undo = skip?.has(i) ? [o, o.n, o.count] : null; // stood in for by a model: keep its walls, not its looks
     let A = 0; for (let j = 0; j < n; j++) { const q = (j + 1) % n; A += P[j * 2] * P[q * 2 + 1] - P[q * 2] * P[j * 2 + 1]; } A = Math.abs(A) / 2;
     if (!skip?.has(i) && G.mat[i] < 6 && (G.mh[i] < 1 || !G.lm[i] && G.h[i] - G.mh[i] > 5) && G.h[i] > 3 && !(G.lm[i] && [[10.6, 26.6], [2908, -233]].some(q => Math.hypot(q[0] - cx, q[1] - cz) < 22)) && ![3, 4, 8].includes(G.roof[i]) && A > 12) return fresh(i, o, P, n, cx, cz, A, r0, r1);

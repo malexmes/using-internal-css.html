@@ -1,5 +1,6 @@
 // Puts the workshop's models into the city: landmarks one by one, street things in crowds, near and far versions of both.
 import * as THREE from 'three'; import { rest } from './net.js';
+import { region } from './region.js';
 import { CAT } from './models/index.js';
 import { compile, single, Crowd, materials, LAZY, FINISH, uber, scans } from './kit.js';
 import { project } from './data.js';
@@ -26,13 +27,15 @@ const cache = new Map();
 /** A finished model, near (0) or far (1). `small` merges it for crowds. */
 export function model(id, detail = 0, small = true) { const k = id + detail + small; if (!cache.has(k)) cache.set(k, !CAT[id] ? Promise.resolve(null) : compile(CAT[id], detail, !small && !detail ? rest : null).then(async c => { if (small) return pack(c); for (const p of c.list) { if (p.slot !== 'extra') slim(p.geo); else p.geo.boundingSphere ?? p.geo.computeBoundingSphere(); if (!detail && p.geo.attributes.position.count > 20000) await rest(); } return c; }).catch(e => { if (e.message === 'later') { cache.delete(k); return 'later'; } console.error('model ' + id + ': ' + e.message); return null; })); return cache.get(k); }
 /** Starts on the skyline before the map has arrived; World.build then finds the shapes ready made, and ends this if it gets there first. */
-export async function early() { LAZY.on = true; for (const m of landmarks()) { if (!LAZY.on) return; await model(m.meta.id, 1, false); await rest(); } }
+export async function early() { LAZY.on = true; for (const m of landmarks().filter(built)) { if (!LAZY.on) return; await model(m.meta.id, 1, false); await rest(); } }
 /** After loading: the crowds have what they need, and what is asked for later is built afresh. */
 export const forget = () => cache.clear();
 /** One detailed model that shares nothing with the city, for the album's own little stage. */
 export async function fresh(id) { if (!CAT[id]) return null; scans.clear(); /* the street lets go of the shapes it has drawn */ const c = await compile(CAT[id], 0, rest); scans.clear(); for (const p of c.list) if (p.slot !== 'extra') slim(p.geo); return c; }
 export const has = id => !!CAT[id];
 /** piece: '' for the centre, else the piece of the map (src/pieces.js) they stand in. */
+/** On a phone, the landmarks that are built: see region.mark. */
+const built = m => { if (!region.on) return true; const [x, z] = project(...m.meta.at); return region.mark(m.meta.id, x, z); };
 export const landmarks = (piece = '') => Object.values(CAT).filter(m => m.meta?.kind === 'landmark' && m.meta.at && (m.meta.piece || '') === piece);
 /** Map buildings that a model stands in for: their walls still stop the bike, but they are not drawn. */
 export const replaced = (piece = '') => Object.assign(new Set([...piece ? [] : HIDDEN, ...landmarks(piece).flatMap(m => m.meta.replaces || [])]), { open: new Set(landmarks(piece).flatMap(m => m.meta.open || [])) });
@@ -69,7 +72,7 @@ export class World {
   constructor(scene, streets) { this.scene = scene; this.s = streets; this.marks = []; this.first = null; this.fleets = []; this.last = null; this.busy = false; materials(); }
   /** The skyline: the far version of every landmark, one batch per material. Scanned buildings wait until you ride near. */
   async build(say, piece = '', S = this.s) {
-    const L = landmarks(piece), slots = new Map(), had = this.marks.length; let i = 0; LAZY.on = !piece;
+    const L = landmarks(piece).filter(built), slots = new Map(), had = this.marks.length; let i = 0; LAZY.on = !piece;
     for (const m of L) {
       const [x, z] = project(...m.meta.at), c = await model(m.meta.id, 1, false); i++; const q = { id: m.meta.id, meta: m.meta, x, z, near: null, far: null, ids: [], r: 12, h: 12 };
       if (c && c !== 'later') { const M = new THREE.Matrix4().makeTranslation(x, 0, z), box = new THREE.Box3(), rest = { ...c, list: [] }; for (const p of c.list) { p.geo.boundingBox ?? p.geo.computeBoundingBox(); if (p.joint === 'root') box.union(p.geo.boundingBox); if (p.joint === 'root' && p.slot !== 'extra') { if (!slots.has(p.slot)) slots.set(p.slot, []); slots.get(p.slot).push([p, M, q]); } else rest.list.push(p); } if (rest.list.length) { q.far = landmark(rest, x, z); this.scene.add(q.far); } if (!box.isEmpty()) { const s = box.getSize(new THREE.Vector3()), e = box.getCenter(new THREE.Vector3()); q.ball = new THREE.Sphere(new THREE.Vector3(x + e.x, e.y, z + e.z), s.length() / 2); q.cx = x + e.x; q.cz = z + e.z; q.r = Math.hypot(s.x, s.z) / 2; q.h = box.max.y; } }

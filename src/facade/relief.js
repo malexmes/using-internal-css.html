@@ -2,6 +2,7 @@
 // Parts are built once and stamped into one mesh per 32 m square, so thirty styles cost no more draw calls than one.
 // With distance everything small sinks back into the wall, where the shader has already painted it; nothing pops.
 import * as THREE from 'three';
+import { phone } from '../lean.js';
 import { WORN, BOARD, look, letters } from './shops.js'; import { told } from './layout.js';
 import { FIT as K } from './fit.js';
 import { project } from '../data.js';
@@ -10,7 +11,7 @@ import { SURF, H, Front, finish, openings, sign, lettering } from './layout.js';
 import { PARTS, STYLES } from './index.js';
 import { clutter, LIVED } from './lived.js';
 
-const CELL = 32, UNIT = .004, NEAR = 78, FAR = 185, HK = 1 / UNIT;
+const CELL = 32, UNIT = .004, NEAR = 78, FAR = phone ? 95 : 185 /* on a phone's screen a moulding further off is smaller than one dot */, HELD = FAR + 55, HK = 1 / UNIT;
 /** What a part may be made of. wall, trim, frame and tint take their colour from the building or the placement; the rest keep their own. */
 export const SLOTS = { wall: -1, trim: -2, frame: -3, tint: -4, awning: -5, stock: 0, brick: 1, stucco: 2, stone: 6, ashlar: 3, plain: 5, concrete: 5, sheet: 7, tile: 8, faience: 8, granite: 9, timber: 10, paint: 11, iron: 11, metal: 12, gold: 13, matte: 14, cloth: 15, glass: 16, window: 16, glow: 17, slate: 18, lead: 22, leaf: 20, sign: 19, pit: 21 };
 const O = project(0, 0), I1 = project(1, 1), unproject = (x, z) => [(z - O[1]) / (I1[1] - O[1]), (x - O[0]) / (I1[0] - O[0])];
@@ -119,7 +120,7 @@ export class Relief {
   /** Called every frame. ms: time it may spend building. */
   update(x, z, high = false, ms = 2) {
     if (high !== this.high) { this.high = high; this.group.visible = !high; this.last = null; } if (high) return false; const moved = !this.last || Math.hypot(this.last[0] - x, this.last[1] - z) > 2;
-    if (moved) { this.last = [x, z]; this.near = []; const r = Math.ceil(260 / CELL), ci = Math.floor(x / CELL), cj = Math.floor(z / CELL), seen = new Set(); for (let i = ci - r; i <= ci + r; i++) for (let j = cj - r; j <= cj + r; j++) { const c = this.cells.get(i * 8192 + j); if (!c) continue; c.d = Math.hypot(Math.max(c.x0 - x, 0, x - c.x1), Math.max(c.z0 - z, 0, z - c.z1)); if (c.d < 240) { this.near.push(c); seen.add(c); } } for (const c of this.live || []) if (!seen.has(c)) { this.drop(c, 0); this.drop(c, 1); } this.live = this.near; for (const c of this.near) if (c.d > NEAR + 40) this.drop(c, 0); this.near.sort((a, b) => a.d - b.d); this.wait = true; }
+    if (moved) { this.last = [x, z]; this.near = []; const r = Math.ceil((HELD + 20) / CELL), ci = Math.floor(x / CELL), cj = Math.floor(z / CELL), seen = new Set(); for (let i = ci - r; i <= ci + r; i++) for (let j = cj - r; j <= cj + r; j++) { const c = this.cells.get(i * 8192 + j); if (!c) continue; c.d = Math.hypot(Math.max(c.x0 - x, 0, x - c.x1), Math.max(c.z0 - z, 0, z - c.z1)); if (c.d < HELD) { this.near.push(c); seen.add(c); } } for (const c of this.live || []) if (!seen.has(c)) { this.drop(c, 0); this.drop(c, 1); } this.live = this.near; for (const c of this.near) if (c.d > NEAR + 40) this.drop(c, 0); this.near.sort((a, b) => a.d - b.d); this.wait = true; }
     let busy = false; if (this.job || this.wait) { const t = performance.now(); let made = 0; do { if (!this.job) { let c, k = 0; for (const q of this.near) { if (q.d < NEAR + 16 && !q.m[0]) { c = q; k = 0; break; } if (q.d > NEAR - 14 && q.d < FAR + 14 && !q.m[1]) { c = q; k = 1; break; } } if (!c) { this.wait = false; break; } if (made && ms < 100) break; made++; this.job = { c, k, g: this.make(c, k) }; } if (this.job.g.next().done) this.job = null; } while (performance.now() - t < ms); busy = true; }
     this.tris = 0; for (const c of this.near) { const [a, b] = c.m, A = a?.geometry && c.d < NEAR, B = b?.geometry && !A && c.d < FAR; if (a?.geometry) { a.visible = !!A; if (A) this.tris += a.tris; } if (b?.geometry) { b.visible = !!B; b.castShadow = b.big && c.d < 110; if (B) this.tris += b.tris; } } return busy;
   }

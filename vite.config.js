@@ -25,7 +25,7 @@ const START = (app, data) => `(async () => { ${WORLD ? `self.WORLD = '${WORLD}';
   console.error(e);
   const box = document.querySelector('.load');
   box.className = 'err';
-  box.querySelector('p').textContent = 'London could not load. Check your connection, then reload the page.';
+  box.querySelector('p').textContent = 'London could not load. Check your connection, then reload the page. (' + String(e && e.message || e).slice(0, 140) + ')';
 });`;
 function start(out, data) {
   const page = `${out}/index.html`, h = readFileSync(page, 'utf8'), tag = /<script type="module" src="\.\/assets\/(app-[\w-]+)\.js"><\/script>\s*/, app = tag.exec(h)[1], js = readFileSync(`${out}/assets/${app}.js`, 'utf8');

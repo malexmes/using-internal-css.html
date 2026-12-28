@@ -1,6 +1,7 @@
 // The map comes in pieces. The centre is there from the start; the others, listed here, are fetched and built while you ride towards them, a few milliseconds at a time.
 // A piece shares no ground, house or street with the centre. Its files lie in public/data/<id>, made by the same tools (tools/pieces.py has the outlines). See docs/PIECES.md
 import * as THREE from 'three';
+import { region } from './region.js';
 import { loadPack, project } from './data.js';
 import { json, rest } from './net.js';
 import { eased } from './step.js';
@@ -38,7 +39,7 @@ export class Pieces {
   around(b) { return this.list.flatMap(p => p.boxes).reduce((a, q) => [Math.min(a[0], q[0]), Math.min(a[1], q[1]), Math.max(a[2], q[2]), Math.max(a[3], q[3])], b); }
   get busy() { return this.list.some(p => p.state === 'coming'); }
   /** Called all the time with where the rider is, or what the map shows (ahead: 0). */
-  update(x, z, ahead = AHEAD) { const t = performance.now(); if (t < this.next) return; this.next = t + 500; for (const p of this.list) if (p.state === 'far' && this.far(p, x, z) <= ahead) this.load(p); }
+  update(x, z, ahead = AHEAD) { const t = performance.now(); if (t < this.next) return; this.next = t + 500; for (const p of this.list) if (p.state === 'far' && this.far(p, x, z) <= ahead && (!region.on || p.boxes.some(b => region.box(b[0], b[1], b[2], b[3])))) this.load(p); }
   /** Fetches and builds a piece. hurry: behind a curtain, so without pauses for smooth riding. */
   load(p, hurry) {
     if (typeof p === 'string') p = this.list.find(q => q.id === p); if (hurry) p.hurry = true; if (p.done) return p.done;
@@ -54,6 +55,7 @@ export class Pieces {
     // hands the computer back to the ride whenever a few milliseconds are used up
     const breath = async force => { if (!force && performance.now() - t < (p.hurry ? 60 : 5)) return; await (p.hurry ? rest() : new Promise(r => document.hidden ? setTimeout(r) : requestAnimationFrame(() => r()))); t = performance.now(); };
     const file = (n, want = true) => want ? json(`./data/${p.id}/${n}.json`).catch(() => null) : null, [gp0, bp, sp, extras, layout, open] = await Promise.all([...['ground', 'buildings', 'streets'].map(n => loadPack(`./data/${p.id}/${n}.json`)), file('extras'), file('layout', MAKE !== 'layout'), MAKE ? null : loadOpen(p.id)]); mark('fetched');
+    if (region.on) { const t = gp0.head.tile; gp0.head.tiles = gp0.head.tiles.filter(q => region.box(q[0] * t, q[1] * t, (q[0] + 1) * t, (q[1] + 1) * t)); }
     const gp = await eased(landSteps(openBays(gp0, sp, layout?.rows), open), breath); mark('lawns'); await breath(true);
     const land = p.ground = await eased(groundSteps(gp, g.T, g.scene, true), breath); mark('ground'); await breath(true);
     const city = p.city = buildBuildings(bp, sp, g.T, g.signs, g.scene, null, replaced(p.id), true); city.group.visible = false; while (!city.step(p.hurry ? 60 : 5)) await breath(true); mark('buildings');
@@ -68,7 +70,7 @@ export class Pieces {
     await eased(g.props.widen(P, e), breath); mark('props'); await breath(true); g.ground.road.widen({ gp, props: P }, e); mark('roads'); await breath(true); g.traffic.people.town(P.whole, gp.get('cross'), P.bare); await breath(); g.ui.widen(P.docks); await breath(); g.map(S, gp); mark('map'); await breath(true);
     g.ground.widen(land); g.cities.push(city); land.group.visible = city.group.visible = true; settleMore(land.group, [city.group]); g.real.widen(P.L.road_works || []); g.plaques()?.widen(P.L.plaque || [], extras?.plaque || [], p.id); await this.moor(p, gp); p.shops = new Shops(g.scene, P, S, p.id);
     for (const r of g.scene.userData.roofs || []) g.horizon.queue.push({ kind: 'bits', ...r }); if (lean) g.scene.userData.roofs = null; cover(p.boxes); g.horizon.widen(); mark('open'); await breath(true);
-    g.sky.widen([bp, g.bp], land.bounds, p.boxes, P.K.lamp, P.K.tree, S); mark('light');
+    g.sky.widen([bp, g.bp], region.clip(land.bounds, 40), p.boxes, P.K.lamp, P.K.tree, S); mark('light');
     Ears.survey({ props: P, gp, bp, bounds: land.bounds, boxes: p.boxes }, () => breath(true), g.sound.world.map).catch(() => {});
   }
 }

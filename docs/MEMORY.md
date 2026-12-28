@@ -11,3 +11,12 @@ London's shapes and pictures live on the graphics card. After the first draw the
 - Large pictures and shadow maps should have a smaller size for `phone` (from `lean.js`). Try it on a computer with `?phone`.
 - `?keep` and `?film` in the address keep every copy.
 - If the browser takes the graphics card away, the page reloads itself. What the rider found is saved.
+
+## On a phone, one patch
+
+A phone cannot hold all of London. There the game builds the patch you start in and nothing else (`src/region.js`): everything the rider can reach, 500 m from the middle of the patch, and what can be seen from there, 600 m further. Towers over 60 m and the tallest landmarks further off are still built, so the skyline is whole. Choosing another patch loads the page again for that patch. A computer still builds the whole city.
+
+- Anything placed on the map asks `region.has(x, z)`, `region.box(...)` or `region.line(...)` before it builds, as buildings, ground, plants, parking and street things do.
+- `?small` tries the phone's patch on a computer. `?whole` builds everything on a phone. `?tight` is the smaller patch the page falls back to after a load has failed.
+- If loading fails twice in a row the page stops and says why. It does not reload for ever.
+- A phone draws under 400 dots across, so pictures of more than half a million dots are halved there (`src/lean.js`, `src/textures.js`). People keep their full size.

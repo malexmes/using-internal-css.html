@@ -1,6 +1,7 @@
 // London Phone Snatcher: the game played on top of the city. A run lasts three minutes: ride past people who hold a phone, take it, and get the bag to a fence before the police get to you.
 // This file is the referee. The numbers are in rules.js, the words in copy.js, the display in hud.js. main.js calls drive(), update(), frame() and backdrop() once a step; nothing else in the city knows this game exists.
 import { clamp, damp, project, angleTo } from '../data.js';
+import { region } from '../region.js';
 import { PIECES } from '../pieces.js';
 import { RUN_SECONDS, REACH, PAY, ALERT_ODDS, HEAT, POLICE, SPOTTER, DROP, SPILL_LOSES, STRUGGLE, FIGHT, LEVEL, hardness, level, at } from './rules.js';
 import { SHOUTS, KEPT, KNOCKED, SPOTTED, TUG, SQUARE, TAUNTS, LEVELS, SAY, ENDS, RANKS, PATCHES, RIDERS, TIPS } from './copy.js';
@@ -85,7 +86,11 @@ export class Snatch {
   credits() { const g = this.g; this.hud.title(false); g.still(false); g.A.pause('about'); const back = g.A.resume; g.A.resume = () => { g.A.resume = back; back(); this.title(); }; }
   /** Out of the game and into the plain city: docks, jobs and the rest. */
   free() { const g = this.g; this.struggle.stop(); this.state = 'off'; this.hud.title(false); this.hud.run(false); this.hud.over(false); g.root.classList.remove('snatch'); this.audio(); const p = g.bike.pos; g.A.land(p.x, p.z); }
+  /** On a phone: at the edge of what is built. Said now and then, not every frame. */
+  rim() { if (this.state !== 'run') return; const t = performance.now(); if (t < (this.rimAt || 0)) return; this.rimAt = t + 9000; this.hud.note('Edge of your patch', 'Turn back in. The fences are closer to the middle.', 2600); }
   async start(id) {
+    if (region.on) { const W = HERE.find(p => p.id === id) || HERE[0]; if (W.id !== region.id) { // a phone holds one part of London at a time: fetch the other one, then start there
+      this.saved.patch = W.id; this.save(); try { sessionStorage.setItem('lps-go', W.id); } catch {} this.hud.title(false); this.hud.note('Loading ' + W.name, 'One moment. Your phone holds one part of London at a time.', 30000); setTimeout(() => location.reload(), 400); return new Promise(() => {}); } }
     const g = this.g, P = this.patch = HERE.find(p => p.id === id) || HERE[0], [x, z] = project(P.at[0], P.at[1]); this.saved.patch = P.id; this.save(); this.reset(); this.state = 'brief'; g.root.classList.add('snatch'); this.hud.title(false); this.hud.over(false); this.hud.run(false); this.hud.count(''); this.audio();
     if (P.piece) this.hud.note('Unfolding ' + P.name, 'One moment.', 9000); g.still(true); await g.A.land(x, z, P.at[2]); if (this.state !== 'brief') return;
     if (g.mode() !== 'ride') { this.hud.note('That part of London would not load', 'Check the connection and try again.', 5000); return this.title(); }

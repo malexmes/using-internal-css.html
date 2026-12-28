@@ -7,12 +7,23 @@ export const lean = typeof location !== 'undefined' && !/[?&](film|keep)/.test(l
 export function lettering(from) {
   const paint = typeof from === 'function' ? from : () => null, texture = new THREE.CanvasTexture(); let canvas = paint === from ? null : from;
   Object.defineProperty(texture.source, 'data', { get: () => canvas ??= paint(), set: c => { canvas = c; } });
-  if (lean) texture.onUpdate = () => { canvas = null; };
+  if (lean) texture.onUpdate = () => { if (phone && canvas && 'width' in canvas) try { canvas.width = canvas.height = 0; } catch {} /* a phone counts every canvas against a small allowance until it is emptied */ canvas = null; };
   return texture;
 }
 
 /** Phones and tablets: the largest pictures come in half size there, where the difference is too small to see. */
 export const phone = typeof matchMedia === 'function' && (matchMedia('(pointer: coarse)').matches || /[?&]phone/.test(location.search));
+/** On a phone a painted picture of more than a million dots goes to the graphics card at half size. The game is drawn under 600 dots wide there, so nothing that could be seen is lost, and each such picture takes a quarter of the memory.
+ * Photographs that were loaded count too when they are colour pictures; pictures made of plain numbers and pictures that hold measurements are left alone. `texture.userData.whole = true` keeps one as it is. */
+if (phone && lean && typeof document !== 'undefined' && !/[?&]whole\b/.test(location.search)) {
+  const d = Object.getOwnPropertyDescriptor(THREE.Texture.prototype, 'image'), half = new WeakMap(), canvas = im => im instanceof HTMLCanvasElement || (typeof OffscreenCanvas === 'function' && im instanceof OffscreenCanvas), photo = im => im instanceof HTMLImageElement || (typeof ImageBitmap === 'function' && im instanceof ImageBitmap);
+  Object.defineProperty(THREE.Texture.prototype, 'image', { configurable: true, set(v) { d.set.call(this, v); }, get() {
+    const im = d.get.call(this); if (!im || im.data || this.userData?.whole || this.isRenderTargetTexture || !(im.width * im.height > 5e5) || !(canvas(im) || (photo(im) && this.colorSpace === THREE.SRGBColorSpace))) return im;
+    let q = half.get(im); if (q && q.v === this.version && q.c.width) return q.c;
+    const c = document.createElement('canvas'); c.width = im.width >> 1; c.height = im.height >> 1; const g = c.getContext('2d'); if (!g) return im; g.imageSmoothingQuality = 'high'; g.drawImage(im, 0, 0, c.width, c.height); half.set(im, q = { c, v: this.version });
+    setTimeout(() => { if (half.get(im) === q) half.delete(im); c.width = c.height = 0; }, 0); /* it is on the card by then */ return c;
+  } });
+}
 /** A shadow map is read from its depth. The colour picture that must come with it is never looked at: keep it to one byte a dot. */
 export const plainColour = rt => { rt.texture.format = THREE.RedFormat; rt.texture.generateMipmaps = false; return rt; };
 export function sunMap(n) { const rt = plainColour(new THREE.WebGLRenderTarget(n, n)), d = rt.depthTexture = new THREE.DepthTexture(n, n, THREE.UnsignedIntType); d.format = THREE.DepthFormat; d.compareFunction = THREE.LessEqualCompare; d.minFilter = d.magFilter = THREE.LinearFilter; return rt; }

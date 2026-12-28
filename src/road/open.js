@@ -1,5 +1,6 @@
 // Open ground between the houses, as open-plan.js laid it out: turns its lawns into real grass, builds the raised beds, and hands trees, seats and lamps to the systems that draw them.
 import { whole } from '../step.js';
+import { region } from '../region.js';
 import { json, fromBase64 as raw } from '../net.js';
 import * as THREE from 'three';
 import { shed } from '../lean.js';
@@ -16,7 +17,9 @@ const loops = L => { const o = []; for (const rings of L) { o.push(rings.length)
 /** at: the corner that places are counted from; a piece of the map further out has its own. */
 const moved = (L, k, [x, z]) => x || z ? L.map(q => { const o = [...q]; o[k] += x; o[k + 1] += z; return o; }) : L, AT = { trees: 0, plants: 1, beds: 0 };
 export const pack = (o, at = [0, 0]) => ({ at, fields: o.fields, lawns: loops(o.lawns), gravel: loops(o.gravel), ...Object.fromEntries(['trees', 'plants', 'beds'].map(k => [k, squeeze(moved(o[k], AT[k], at.map(v => -v)), FORM[k])])), things: Object.fromEntries(Object.entries(o.things).map(([k, L]) => [k, squeeze(moved(L, 0, at.map(v => -v)), FORM.thing).d])) });
-export const unpack = o => ({ fields: o.fields, lawns: unloop(o.lawns), gravel: unloop(o.gravel), ...Object.fromEntries(['trees', 'plants', 'beds'].map(k => [k, moved(loosen(o[k], FORM[k]), AT[k], o.at || [0, 0])])), things: Object.fromEntries(Object.entries(o.things).map(([k, d]) => [k, moved(loosen({ d }, FORM.thing), 0, o.at || [0, 0])])) });
+/** On a phone, only what lies round the ride (src/region.js): L is a list of things with x, z from place k on, or of lawns as rings. */
+const near = (L, k) => !region.on ? L : k < 0 ? L.filter(rings => region.line(rings[0], 30)) : L.filter(q => region.has(q[k], q[k + 1]));
+export const unpack = o => ({ fields: o.fields, lawns: near(unloop(o.lawns), -1), gravel: near(unloop(o.gravel), -1), ...Object.fromEntries(['trees', 'plants', 'beds'].map(k => [k, near(moved(loosen(o[k], FORM[k]), AT[k], o.at || [0, 0]), AT[k])])), things: Object.fromEntries(Object.entries(o.things).map(([k, d]) => [k, near(moved(loosen({ d }, FORM.thing), 0, o.at || [0, 0]), 0)])) });
 
 /** Adds lawns and gravel to the packed ground, tile by tile, so that everything that asks what lies underfoot gets the right answer. */
 export const openLand = (...a) => whole(landSteps(...a));

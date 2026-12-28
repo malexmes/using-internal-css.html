@@ -41,8 +41,11 @@ function surface(size, fn, bump = 2, srgb = true) {
     o[3] = 1; fn(x, y, o); const i = (y * size + x) * 4;
     c[i] = clamp(o[0], 0, 1) * 255; c[i + 1] = clamp(o[1], 0, 1) * 255; c[i + 2] = clamp(o[2], 0, 1) * 255; c[i + 3] = clamp(o[3], 0, 1) * 255; H[y * size + x] = o[4];
   }
-  return { map: finish(c, size, size, srgb), normal: finish(relief(H, size, bump), size, size, false) };
+  const n = relief(H, size, bump); if (phone && size >= 1024) { const h = size >> 1; return { map: finish(halve(c, size), h, h, srgb), normal: finish(halve(n, size), h, h, false) }; } // a phone draws under 400 dots across: half the size cannot be told apart there
+  return { map: finish(c, size, size, srgb), normal: finish(n, size, size, false) };
 }
+/** A square picture at half the size: every dot is the mean of four. */
+function halve(d, size) { const h = size >> 1, o = new Uint8Array(h * h * 4); for (let y = 0; y < h; y++) for (let x = 0; x < h; x++) { const a = (y * 2 * size + x * 2) * 4, b = a + size * 4, i = (y * h + x) * 4; for (let k = 0; k < 4; k++) o[i + k] = (d[a + k] + d[a + 4 + k] + d[b + k] + d[b + 4 + k] + 2) >> 2; } return o; }
 
 export function noiseTexture() { const d = new Uint8Array(NS * NS * 4); for (let i = 0; i < NS * NS; i++) { const x = i % NS, y = (i / NS) | 0; d[i * 4] = noise[i] * 255; d[i * 4 + 1] = nz(x + 71, y + 133) * 255; d[i * 4 + 2] = hash(i, 3) * 255; d[i * 4 + 3] = nz(x * 4, y * 4) * 255; } return finish(d, NS, NS, false, 4); }
 export function makeTextures() {
@@ -84,9 +87,9 @@ async function photographs(T) {
   if (typeof createImageBitmap !== 'function') return;
   const got = PHOTOS.map(([k]) => { const p = Promise.all([pixels('tx-' + k), pixels(`tx-${k}-h`)]); p.catch(() => {}); return p; });
   for (let i = 0; i < PHOTOS.length; i++) try { // one at a time, so that a late arrival costs no visible pause
-    const [k, bump] = PHOTOS[i], [col, hgt] = await got[i], w = col.w, c = new Uint8Array(col.d.buffer), H = new Float32Array(w * w); if (hgt.w !== w) throw new Error(k + ': sizes differ');
+    const [k, bump] = PHOTOS[i], [col, hgt] = await got[i], w0 = col.w, c0 = new Uint8Array(col.d.buffer), H = new Float32Array(w0 * w0); if (hgt.w !== w0) throw new Error(k + ': sizes differ');
     for (let q = 0; q < H.length; q++) H[q] = hgt.d[q * 4] / 255;
-    const n = relief(H, w, bump);
+    const n0 = relief(H, w0, bump), small = phone && w0 >= 1024, w = small ? w0 >> 1 : w0, c = small ? halve(c0, w0) : c0, n = small ? halve(n0, w0) : n0; // as in surface(): half the size on a phone
     if (T[k]) {
       swap(T[k].map, c, w);
       swap(T[k].normal, n, w);
