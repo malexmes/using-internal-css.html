@@ -23,7 +23,7 @@ const PAD = 16 / 4096;
 async function picture(id) {
   const r = await fetch(`./data/sky-${id}.webp`); if (!r.ok) throw new Error('sky ' + r.status); const b = await r.blob(); let im;
   try { im = await createImageBitmap(b, { premultiplyAlpha: 'none', colorSpaceConversion: 'none' }); } catch { im = new Image(); im.src = URL.createObjectURL(b); await im.decode(); URL.revokeObjectURL(im.src); }
-  if (phone && im.close) try { const small = await createImageBitmap(im, { resizeWidth: 3072, resizeHeight: 768, resizeQuality: 'high', premultiplyAlpha: 'none', colorSpaceConversion: 'none' }); im.close(); im = small; } catch {}
+  if (phone && im.close) try { const small = await createImageBitmap(im, { resizeWidth: 2048, resizeHeight: 512, resizeQuality: 'high', premultiplyAlpha: 'none', colorSpaceConversion: 'none' }); im.close(); im = small; } catch {}
   const t = new THREE.Texture(im); t.flipY = false; t.generateMipmaps = false; t.minFilter = t.magFilter = THREE.LinearFilter; t.colorSpace = THREE.NoColorSpace; t.needsUpdate = true; return t;
 }
 

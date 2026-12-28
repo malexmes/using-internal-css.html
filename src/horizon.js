@@ -1,7 +1,7 @@
 // London beyond the ride area, out to the hills: ground, 500 000 roofs, trees, lamps and headlights. Laid out by horizon-worker.js from the files of tools/horizon.py.
 // On the street only the tallest towers are drawn. Everything else appears when the camera leaves the ground. See docs/HORIZON.md
 import * as THREE from 'three';
-import { drop, lean, phone, plainColour, releaseArray, shed } from './lean.js';
+import { drop, lean, phone, plainColour, pocket, releaseArray, shed } from './lean.js';
 import { U, clamp, lerp } from './data.js';
 import { marks } from './horizon-marks.js';
 import { RIDE, CUTS, MORE, rimAt } from './outline.js';
@@ -24,13 +24,13 @@ const FINE = [-4960, -4760, 9712, 4696], FW = 4864, BOX = [-17000, -16500, 19000
 export const TOWN = `\nuniform vec4 uMore[${MORE.length}]; bool more(vec2 p) { for (int i = 0; i < ${MORE.length}; i++) if (p.x > uMore[i].x && p.x < uMore[i].z && p.y > uMore[i].y && p.y < uMore[i].w) return true; return false; }\n#define TOWN(p) (more(p) || (p).x > uR.x && (p).x < uR.z && (p).y > uR.y && (p).y < uR.w && !((p).x < ${CUTS[0][2].toFixed(2)} && (p).y < ${CUTS[0][3].toFixed(2)}) && !((p).x > ${CUTS[1][0].toFixed(2)} && (p).y > ${CUTS[1][1].toFixed(2)}))\n`;
 const v4 = a => new THREE.Vector4(a[0], a[1], 1 / (a[2] - a[0]), 1 / (a[3] - a[1])), srgb = 'vec3 S(float r, float g, float b) { return pow(vec3(r, g, b) / 255., vec3(2.2)); }';
 const HASH = 'float hh(vec2 p) { vec3 q = fract(vec3(p.xyx) * .1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); } float hn(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(hh(i), hh(i + vec2(1., 0.)), f.x), mix(hh(i + vec2(0., 1.)), hh(i + 1.), f.x), f.y); }';
-const SH = phone ? 1024 : 4096, SUN = `uniform sampler2DShadow tSun; uniform mat4 uSunM; uniform float uSunOn; float hzSun(vec3 w) { if (uSunOn < .5) return 1.; vec3 p = (uSunM * vec4(w, 1.)).xyz * .5 + .5; if (p.x < 0. || p.y < 0. || p.x > 1. || p.y > 1.) return 1.; vec2 e = vec2(.6 / ${SH}.); float s = 0.; for (int i = 0; i < 4; i++) s += texture(tSun, vec3(p.xy + e * vec2(i & 1, i >> 1) * 2. - e, p.z)); return s * .25; }`;
+const SH = pocket ? 64 : phone ? 1024 : 4096, SUN = `uniform sampler2DShadow tSun; uniform mat4 uSunM; uniform float uSunOn; float hzSun(vec3 w) { if (uSunOn < .5) return 1.; vec3 p = (uSunM * vec4(w, 1.)).xyz * .5 + .5; if (p.x < 0. || p.y < 0. || p.x > 1. || p.y > 1.) return 1.; vec2 e = vec2(.6 / ${SH}.); float s = 0.; for (int i = 0; i < 4; i++) s += texture(tSun, vec3(p.xy + e * vec2(i & 1, i >> 1) * 2. - e, p.z)); return s * .25; }`;
 const WARM = 'vec3 warm(float k) { return k < 2.5 ? vec3(1., .46, .12) : k < 5.5 ? vec3(1., .64, .29) : vec3(1., .8, .54); }';
 
 export class Horizon {
   constructor(scene, sky, { renderer, ground, base = './data/' } = {}) {
     this.scene = scene; this.sky = sky; this.r = renderer; this.base = base; this.queue = []; this.fresh = []; this.tiles = []; this.done = false; this.loaded = new Promise(r => this.ok = r); this.group = new THREE.Group(); this.group.name = 'horizon'; this.air = new THREE.Group(); this.air.visible = false; this.group.add(this.air); scene.add(this.group); scene.userData.horizon = this;
-    const tex = (w, h, f, c) => { if (phone) { w >>= 2; h >>= 2; } const t = new THREE.DataTexture(null, w, h, f, THREE.UnsignedByteType); t.colorSpace = c || THREE.NoColorSpace; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = 8; t.source.dataReady = false; t.needsUpdate = true; renderer?.initTexture(t); return t; };
+    const tex = (w, h, f, c) => { if (pocket) w = h = 8; else if (phone) { w >>= 2; h >>= 2; } const t = new THREE.DataTexture(null, w, h, f, THREE.UnsignedByteType); t.colorSpace = c || THREE.NoColorSpace; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = 8; t.source.dataReady = false; t.needsUpdate = true; renderer?.initTexture(t); return t; };
     const fh = Math.round((FINE[3] - FINE[1]) / ((FINE[2] - FINE[0]) / FW)), ch = Math.round((BOX[3] - BOX[1]) * 4096 / (BOX[2] - BOX[0])); this.tex = { fine: tex(FW, fh, THREE.RGBAFormat), coarse: tex(4096, ch, THREE.RGBAFormat, THREE.SRGBColorSpace), light: tex(4096, ch, THREE.RedFormat) };
     // one shadow picture of the whole ring, taken again only when the hour changes
     const rt = this.srt = plainColour(new THREE.WebGLRenderTarget(SH, SH, { depthBuffer: true, generateMipmaps: false })); rt.depthTexture = new THREE.DepthTexture(SH, SH, THREE.UnsignedIntType); rt.depthTexture.compareFunction = THREE.LessEqualCompare; rt.depthTexture.magFilter = rt.depthTexture.minFilter = THREE.LinearFilter; this.scam = new THREE.OrthographicCamera(-1, 1, 1, -1, 1, 40000);
@@ -155,7 +155,7 @@ export class Horizon {
   }
   // ---- arrival of the parts, a few milliseconds at a time
   start() {
-    this.started = true; const base = new URL(this.base, location.href).href; let own = false, heard = false;
+    this.started = true; if (pocket) { for (const o of this.stand) this.air.remove(o); this.done = true; this.group.visible = false; if (lean) this.scene.userData.roofs = null; this.ok(true); return; } /* a phone builds nothing past the ride */ const base = new URL(this.base, location.href).href; let own = false, heard = false;
     const get = m => {
       heard = true;
       if (m.kind === 'error') {

@@ -1,7 +1,7 @@
 // Use photographs when ready. If the town needs a surface first, draw its fallback
 // and update the same textures when the photograph arrives.
 import * as THREE from 'three';
-import { drop, lettering, phone } from './lean.js';
+import { drop, lettering, phone, pocket } from './lean.js';
 import { hash, clamp, lerp } from './data.js';
 
 const NS = 256, noise = new Float32Array(NS * NS);
@@ -89,7 +89,7 @@ async function photographs(T) {
   for (let i = 0; i < PHOTOS.length; i++) try { // one at a time, so that a late arrival costs no visible pause
     const [k, bump] = PHOTOS[i], [col, hgt] = await got[i], w0 = col.w, c0 = new Uint8Array(col.d.buffer), H = new Float32Array(w0 * w0); if (hgt.w !== w0) throw new Error(k + ': sizes differ');
     for (let q = 0; q < H.length; q++) H[q] = hgt.d[q * 4] / 255;
-    const n0 = relief(H, w0, bump), small = phone && w0 >= 1024, w = small ? w0 >> 1 : w0, c = small ? halve(c0, w0) : c0, n = small ? halve(n0, w0) : n0; // as in surface(): half the size on a phone
+    const n0 = relief(H, w0, bump), small = phone && w0 >= 1024, w = small ? w0 >> (pocket ? 2 : 1) : w0, half = d => pocket ? halve(halve(d, w0), w0 >> 1) : halve(d, w0), c = small ? half(c0) : c0, n = small ? half(n0) : n0; // as in surface(): half the size on a phone
     if (T[k]) {
       swap(T[k].map, c, w);
       swap(T[k].normal, n, w);

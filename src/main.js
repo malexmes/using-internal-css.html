@@ -30,12 +30,12 @@ import { Pace } from './pace.js';
 import { wallSurface } from './facade/surface.js'; import { rooms } from './facade/shops.js';
 import { Pieces } from './pieces.js';
 import { settleDown, look as nearGround } from './settle.js';
-import { lean, shedAll, send, phone, sunMap, sendPictures } from './lean.js';
+import { lean, shedAll, send, phone, sunMap, sendPictures, pocket } from './lean.js';
 import { LiveRoads } from './live.js'; import { Now } from './now.js'; import { Devices } from './devices.js'; import { Buttons } from './buttons.js'; import { Record } from './record.js';
 import { Snatch } from './snatch/index.js';
 import { PATCHES } from './snatch/copy.js';
 import { PIECES } from './pieces.js';
-import { region, SMALL, SIZES } from './region.js';
+import { region, SMALL, SIZES, trim } from './region.js';
 import { Flight, lastFlight } from './flight.js'; let flight = null;
 
 const canvas = document.getElementById('view'), root = document.getElementById('ui');
@@ -50,7 +50,7 @@ const A = {
   land(x, z, yaw) { const far = pieces?.at(x, z); if (far && far.state !== 'here' && !far.lost) { ui.toast('Opening ' + far.name, 'One moment, please.', '', 6000); return pieces.load(far, true).then(p => { far.lost = !p; A.land(x, z, yaw); far.lost = false; }); } const g = (yaw !== undefined && streets.nearest(x, z, 70, 5, yaw * Math.PI / 180)) || streets.nearest(x, z, 260, 6) || streets.nearest(x, z, 600, 7); if (!g) return; put(g, yaw); descend(); }, weather() { settled = 0; now.apply(true); }, sky: () => now, traffic(k) { settled = 0; real.follow(k === 'live'); traffic.density = (k === 'live' ? 1 : +k) * q.cars; if (!traffic.density) traffic.clear(); }, roads: () => real,
   quality(k) {
     auto = k === 'auto';
-    quality(auto ? (matchMedia('(pointer: coarse)').matches ? 'medium' : 'high') : k);
+    quality(auto ? (self.LPS_BARE ? 'low' : matchMedia('(pointer: coarse)').matches ? 'medium' : 'high') : k); // plainest after a ride that the phone ended
     pace.top = finish.level;
     pace.reset();
     pace.tried = pace.stay = false;
@@ -81,7 +81,7 @@ function quality(k) {
   // Keep multisampling through Auto steps and resizes. Wet roads read the
   // previous resolved frame while the new one is drawn into the samples.
   finish.resize(Math.max(2, Math.round(w * d)), Math.max(2, Math.round(h * d)), auto ? 2 : q.ms);
-  const s = sky.sun.shadow, sh = phone ? Math.min(1536, q.sh) : q.sh;
+  const s = sky.sun.shadow, sh = phone ? Math.min(pocket ? 1024 : 1536, q.sh) : q.sh;
   if (s.mapSize.x !== sh || !s.map) {
     s.mapSize.set(sh, sh);
     s.map?.depthTexture?.dispose();
@@ -148,7 +148,7 @@ async function boot() {
   ]);
   ahead('./data/', FIRST, map).then(rooms); // the shop windows' sheet comes last, and still in time to be on the card before the ride starts
   const T = makeTextures(); T.wall = wallSurface(); setNoise(T.noise); early();
-  const [gp, bp, sp, extras, baked, open] = await map;
+  const got6 = await map; let [gp, bp, sp, extras, baked, open] = got6; if (pocket) { gp = trim(gp); got6.length = 0; }
   if (region.on) { const t = gp.head.tile; gp.head.tiles = gp.head.tiles.filter(q => region.box(q[0] * t, q[1] * t, (q[0] + 1) * t, (q[1] + 1) * t)); } // every part of the ground goes by this list of tiles
   ui.progress(.62, 'Mixing brick, stone and tarmac'); await wait(); ui.progress(.72); await wait(); sky = new Sky(renderer, scene, T.noise);
   const use = bp.get('use'), nm = bp.get('name'), pubs = [...new Set([...use].map((u, i) => u >= 2 && nm[i] ? sp.head.names[nm[i] - 1] : null).filter(Boolean))];

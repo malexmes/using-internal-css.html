@@ -1,7 +1,7 @@
 // The map comes in pieces. The centre is there from the start; the others, listed here, are fetched and built while you ride towards them, a few milliseconds at a time.
 // A piece shares no ground, house or street with the centre. Its files lie in public/data/<id>, made by the same tools (tools/pieces.py has the outlines). See docs/PIECES.md
 import * as THREE from 'three';
-import { region } from './region.js';
+import { region, trim } from './region.js';
 import { loadPack, project } from './data.js';
 import { json, rest } from './net.js';
 import { eased } from './step.js';
@@ -56,7 +56,7 @@ export class Pieces {
     const breath = async force => { if (!force && performance.now() - t < (p.hurry ? 60 : 5)) return; await (p.hurry ? rest() : new Promise(r => document.hidden ? setTimeout(r) : requestAnimationFrame(() => r()))); t = performance.now(); };
     const file = (n, want = true) => want ? json(`./data/${p.id}/${n}.json`).catch(() => null) : null, [gp0, bp, sp, extras, layout, open] = await Promise.all([...['ground', 'buildings', 'streets'].map(n => loadPack(`./data/${p.id}/${n}.json`)), file('extras'), file('layout', MAKE !== 'layout'), MAKE ? null : loadOpen(p.id)]); mark('fetched');
     if (region.on) { const t = gp0.head.tile; gp0.head.tiles = gp0.head.tiles.filter(q => region.box(q[0] * t, q[1] * t, (q[0] + 1) * t, (q[1] + 1) * t)); }
-    const gp = await eased(landSteps(openBays(gp0, sp, layout?.rows), open), breath); mark('lawns'); await breath(true);
+    const gp = await eased(landSteps(openBays(trim(gp0), sp, layout?.rows), open), breath); mark('lawns'); await breath(true);
     const land = p.ground = await eased(groundSteps(gp, g.T, g.scene, true), breath); mark('ground'); await breath(true);
     const city = p.city = buildBuildings(bp, sp, g.T, g.signs, g.scene, null, replaced(p.id), true); city.group.visible = false; while (!city.step(p.hurry ? 60 : 5)) await breath(true); mark('buildings');
     const S = p.streets = new Streets(sp, land, city.walls, gp); city.walls.length = 0; mark('streets'); await breath(true);

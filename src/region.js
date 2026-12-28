@@ -1,16 +1,28 @@
 // A phone cannot hold the whole of London at once: the shapes and pictures of the centre alone come to more than two gigabytes.
 // On a phone only the part round the ride is built: as far as the rider may go (`reach`) and as far as can be seen from there (`sight`).
 // Nothing that is left out could have been reached or seen. Computers build everything, as before. See docs/MEMORY.md.
-import { phone } from './lean.js';
+import { phone, pocket } from './lean.js';
 
 const Q = typeof location !== 'undefined' ? location.search : '';
 /** Whether this page builds a part only. `?small` asks for it on a computer, `?whole` refuses it on a phone. The map tools and the plain city always build everything. */
 export const SMALL = !/[?&](whole|ride|make|film|bake|classic|keep)\b/.test(Q) && (phone || /[?&]small\b/.test(Q));
 /** How far the rider may go from the middle of the patch, and how far can be seen, in metres. `tight` is the smaller part tried after a load that failed. */
-export const SIZES = { full: { reach: 380, sight: 220 }, tight: { reach: 300, sight: 180 } };
+export const SIZES = { full: { reach: 340, sight: 180 }, tight: { reach: 300, sight: 150 } };
 
 /** Landmarks that stand above the roofs, with their height in metres. A phone keeps these on the skyline when they are too far off to be built for any other reason. */
 const TALL = { shard: 310, city_towers: 281, cheesegrater: 225, bt_tower: 191, gherkin: 180, walkie_talkie: 161, millbank_tower: 133, barbican: 125, westminster_palace: 120, st_pauls: 111, battersea_power_station: 103, tate_modern: 99, elizabeth_tower: 96, lloyds: 93, queens_tower: 88, london_eye: 70, christ_church_spitalfields: 69, st_brides: 69, westminster_abbey: 69, royal_courts: 66, st_mary_le_bow: 66, oxo_tower: 64, old_bailey: 62, brompton_oratory: 61, tower_bridge: 60 };
+
+/** The packed ground with only the tiles that are built: the rest of London's paving is let go. Every other list is copied out, so that nothing holds on to the whole file. */
+export function trim(gp) {
+  if (!pocket || !region.on) return gp; const T = gp.head.tile, V = gp.get('v'), I = gp.get('i'), own = {}; let nv = 0, ni = 0;
+  const keep = gp.head.tiles.filter(q => region.box(q[0] * T, q[1] * T, (q[0] + 1) * T, (q[1] + 1) * T)); for (const t of keep) for (let k = 0; k < 4; k++) { nv += t[3 + k * 4]; ni += t[5 + k * 4]; }
+  const v = own.v = new V.constructor(nv * 2), ix = own.i = new I.constructor(ni); nv = ni = 0;
+  const tiles = keep.map(t => { const o = [...t]; for (let k = 0; k < 4; k++) { const [vo, vn, io, n] = t.slice(2 + k * 4, 6 + k * 4); v.set(V.subarray(vo * 2, (vo + vn) * 2), nv * 2); ix.set(I.subarray(io, io + n), ni); o[2 + k * 4] = nv; o[4 + k * 4] = ni; nv += vn; ni += n; } return o; });
+  for (const k of Object.keys(gp.head.sections)) if (k !== 'v' && k !== 'i') own[k] = gp.get(k).slice();
+  return packOf({ ...gp.head, tiles }, own);
+}
+// made out here, so that the small pack does not keep the whole one alive with it
+const packOf = (head, own) => ({ head, get: k => own[k], lines: k => { const at = own[k + '.at'], xy = own[k + '.xy']; return { n: at.length - 1, at, xy, of: i => xy.subarray(at[i] * 2, at[i + 1] * 2) }; } });
 
 export const region = {
   on: false, id: '', x: 0, z: 0, reach: Infinity, sight: Infinity, tight: false, discs: [], been: false,
@@ -19,7 +31,7 @@ export const region = {
   /** Is this spot built? pad: how much further out still counts, for something large or tall. */
   has(x, z, pad = 0) { if (!this.on) return true; for (const d of this.discs) { const dx = x - d[0], dz = z - d[1], r = d[2] + pad; if (dx * dx + dz * dz <= r * r) return true; } return false; },
   /** Is this landmark built? Those in the part that is built, the towers that show above it from 2.6 km further, and the six tallest from anywhere. Matches what src/buildings.js keeps of the plain houses. */
-  mark(id, x, z) { if (!this.on) return true; const h = TALL[id] || 0; return h >= 150 || this.has(x, z, h >= 60 ? 2600 : 280); },
+  mark(id, x, z) { if (!this.on) return true; const h = TALL[id] || 0; if (pocket) return h >= 180 || this.has(x, z, h >= 60 ? 350 : 20); return h >= 150 || this.has(x, z, h >= 60 ? 2600 : 280); },
   /** Is any of this box built? */
   box(x0, z0, x1, z1, pad = 0) { if (!this.on) return true; for (const d of this.discs) { const dx = d[0] < x0 ? x0 - d[0] : d[0] > x1 ? d[0] - x1 : 0, dz = d[1] < z0 ? z0 - d[1] : d[1] > z1 ? d[1] - z1 : 0, r = d[2] + pad; if (dx * dx + dz * dz <= r * r) return true; } return false; },
   /** Is any of this line built? p: x, z, x, z ... */

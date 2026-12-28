@@ -1,9 +1,10 @@
+import { pocket } from '../lean.js';
 // The Thames and the park lakes. The river is brown-green with small chop, calm slicks and a moving mirror of the banks;
 // a picture seen from above, tBank, says where walls (g), piers (r) and the water behind them (b) are, for foam, wakes and mud.
 import * as THREE from 'three';
 import { patch } from './shade.js';
 export const W = { tBank: { value: null }, uBank: { value: new THREE.Vector2(1e6, 1e6) }, tWave: { value: null }, uFlow: { value: new THREE.Vector2(1, 0) } };
-const N = 1024, HALF = 256, NEAR = 9; // the picture covers 512 m; a wall is felt 9 m out
+const N = pocket ? 512 : 1024, HALF = 256, NEAR = 9; // the picture covers 512 m; a wall is felt 9 m out
 const WATER = river => `
   vec2 w = vP.xz; float far = length(vP - cameraPosition); vec4 n1 = texture2D(tN, w / 190. + uTime * .0004), n2 = texture2D(tN, w / 41. - uTime * uFlow * .004), n3 = texture2D(tN, w / 7. - uTime * uFlow * .03); float calm = smoothstep(.42, .62, n1.r * .55 + n2.g * .45);
   vec2 q = w - uFlow * uTime * ${river ? '.42' : '.03'}, v = uTime * vec2(.31, .17); vec2 a = texture2D(tWave, q / 23. + v * .04).xy * 2. - 1., b = texture2D(tWave, q.yx / 8.7 - v.yx * .10).yx * 2. - 1., c = texture2D(tWave, q / 3.1 + v.yx * .16).xy * 2. - 1., d = texture2D(tWave, w / 67. - v * .012).xy * 2. - 1.; float k1 = smoothstep(260., 40., far), k2 = smoothstep(70., 12., far);

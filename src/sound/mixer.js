@@ -1,9 +1,10 @@
+import { pocket } from '../lean.js';
 // The mixing desk: a few steady beds, a dozen things that move, short knocks, and the echo of the street. Works live or offline, so tools/sound.mjs hears what the rider hears.
 import { clamp, damp } from '../data.js';
 import { PACE } from './cook.js';
 const bufs = new Map();
 /** Cooked numbers as a buffer the browser can play. Echoes must match the speaker's own rate. */
-function buffer(bank, name, rate) { const q = bank[name]; if (!q) return null; const k = name + (q.room ? rate : ''); let b = bufs.get(k); if (b) return b; let { sr, ch } = q; if (q.room && sr !== rate) { ch = ch.map(d => Float32Array.from({ length: d.length * rate / sr | 0 }, (_, i) => { const x = i * sr / rate, j = x | 0; return d[j] + ((d[j + 1] || 0) - d[j]) * (x - j); })); sr = rate; } b = new AudioBuffer({ length: ch[0].length, numberOfChannels: ch.length, sampleRate: sr }); ch.forEach((d, i) => b.copyToChannel(d, i)); bufs.set(k, b); if (!q.room) q.ch = null; /* the browser has its own copy now */ return b; }
+function buffer(bank, name, rate) { const q = bank[name]; if (!q) return null; const k = name + (q.room ? rate : ''); let b = bufs.get(k); if (b) return b; let { sr, ch } = q; if (pocket && !q.room && sr >= 30000) { ch = ch.map(d => Float32Array.from({ length: d.length >> 1 }, (_, i) => (d[i * 2] + d[i * 2 + 1]) / 2)); sr /= 2; } /* half the fineness: a phone's own speaker plays no higher */ if (q.room && sr !== rate) { ch = ch.map(d => Float32Array.from({ length: d.length * rate / sr | 0 }, (_, i) => { const x = i * sr / rate, j = x | 0; return d[j] + ((d[j + 1] || 0) - d[j]) * (x - j); })); sr = rate; } b = new AudioBuffer({ length: ch[0].length, numberOfChannels: ch.length, sampleRate: sr }); ch.forEach((d, i) => b.copyToChannel(d, i)); bufs.set(k, b); if (!q.room) q.ch = null; /* the browser has its own copy now */ return b; }
 /** Hands the sounds to the browser one at a time beforehand, so that the first turn of the pedals does not pay for them all. */
 export async function pour(bank, rest) { for (const k of Object.keys(bank)) { buffer(bank, k, 48000); await rest(); } return bank; }
 

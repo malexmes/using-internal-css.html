@@ -4,8 +4,9 @@
 // They are drawn again every 24 m or so, which costs well under a millisecond, and the shaders in shade.js read them.
 import * as THREE from 'three';
 import { hash, U } from '../data.js';
+import { pocket } from '../lean.js';
 
-export const SN = 1024, SM = .5, WN = 1024, WM = .25, REACH = 9, KR = 2.5, FIELD = 4.5; // sizes; how far a street's own paving reaches; how far a kerb is felt
+export const SN = pocket ? 640 : 1024, SM = .5, WN = pocket ? 512 : 1024, WM = pocket ? .35 : .25, REACH = 9, KR = 2.5, FIELD = 4.5; // sizes; how far a street's own paving reaches; how far a kerb is felt
 /** Uniforms shared by the road, the pavements, the kerbs, the paint, the decals and the water. */
 export const R = { tStreet: { value: null }, tWear: { value: null }, uAt: { value: new THREE.Vector2(1e6, 1e6) }, tStone: { value: null }, tStoneN: { value: null }, tN: { value: null }, uFine: { value: 1 }, tPrev: { value: null }, tPrevD: { value: null }, uPV: { value: new THREE.Matrix4() }, uLens: { value: new THREE.Vector3(0, .1, 9000) }, uTime: U.uTime, uWet: U.uWet, uNight: U.uNight };
 export const PAVE = { york: 0, slab: 1, block: 2, tar: 3, plank: 4, sett: 5 }, ROAD = { tar: 0, sett: 1 };

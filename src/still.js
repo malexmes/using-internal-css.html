@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { Fleet, model } from './world.js';
 import { Crowd, coat } from './kit.js';
+import { pocket } from './lean.js';
 export const VIEW = { x: 0, z: -1, d: new THREE.Vector3() }; // which way the camera looks; props.js keeps it fresh
 
 /** One shape per material: joints are set where they rest. want(part) false drops a part. */
@@ -19,7 +20,7 @@ const M = new THREE.Matrix4(), col = new THREE.Color();
 export class Still extends Fleet {
   /** o.make(detail) may hand over ready parts; otherwise the model file is used. */
   async load() {
-    const { near, far, make, maxNear, maxFar } = this.o, [a, b] = make ? await Promise.all([make(0), make(1)]) : (await Promise.all([model(this.id, 0), model(this.id, 1)])).map(c => c && c !== 'later' ? melt(c) : null); if (!a) return null; if (this.o.dull) for (const c of [a, b]) for (const p of c?.list || []) if (p.slot === 'tint') p.mat = dull(p.mat); this.o.near = maxFar ? near : far;
+    const { near, far, make, maxNear, maxFar } = this.o, [a, b] = make ? await Promise.all(pocket ? [make(1).then(c => c || make(0)), null] : [make(0), make(1)]) : (await Promise.all(pocket ? [model(this.id, 1).then(c => c && c !== 'later' ? c : model(this.id, 0)), null] : [model(this.id, 0), model(this.id, 1)])).map(c => c && c !== 'later' ? melt(c) : null); if (!a) return null; if (this.o.dull) for (const c of [a, b]) for (const p of c?.list || []) if (p.slot === 'tint') p.mat = dull(p.mat); this.o.near = maxFar ? near : far;
     this.a = new Crowd(this.scene, a, maxNear); this.b = maxFar ? new Crowd(this.scene, b || a, maxFar) : null; if (this.o.shadow === false) for (const m of this.a.meshes) m.castShadow = false;
     if (this.b) { let one = !this.o.farShadow; for (const m of this.b.meshes) { if (one) m.castShadow = false; else if (m.castShadow) one = true; } } // far off, one part is enough to throw the shadow
     for (const c of [this.a, this.b]) for (const m of c?.meshes || []) if (m.tinted) m.setColorAt(0, col.set(0xffffff)); // so that the coloured shader is ready before the ride
