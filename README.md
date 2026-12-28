@@ -6,6 +6,10 @@
 
 A three-minute arcade game in a 3D London, played in the browser and made for phones. You ride a hire bike past people who are busy with their phones, take what you can carry and get it to a fence before the police get to you.
 
+**How could it be better? [Tell me here](https://github.com/malexmes/LDN-Phone-Snatch-Game/issues/new?template=feedback.yml).** It takes a minute. You need a free GitHub account.
+
+**Thank you** to [altantutar](https://x.com/altantutar), Terminum Labs and everyone behind [Boris Bikes](https://github.com/terminum-labs/boris-bikes), the open-source London this is built on, and to [kreb](https://x.com/kreb_ai), whose [Boris Snatches](https://boris-snatches.pages.dev/) inspired it. [Full credits](#who-made-what).
+
 It is a work of fiction and a satire. Taking a phone from somebody's hand is a crime that hurts real people.
 
 ## Key details
