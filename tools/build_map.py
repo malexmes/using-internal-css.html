@@ -241,6 +241,22 @@ def main(osm, ov, docks, outdir, centre=None):
         if k == 'apartments' or h > 15 and g.area > 420: return pick((0, .46), (1, .74), (5, .92), (4, 1)) if lat < 51.512 else pick((1, .42), (0, .78), (5, .95), (4, 1))   # wharves and estates
         if k in ('office', 'commercial') or g.area > 1400: return pick((0, .3), (1, .5), (4, .72), (5, .88), (3, 1))
         return pick((0, .7), (1, .92), (2, .97), (3, 1))                                                                                      # terraces of yellow stock brick
+    def north(t, g, h, cx, cz, r):
+        """what north-west London is built of, where the map does not say"""
+        lat, lon = LAT0 - cz / KZ, LON0 + cx / KX; k = t.get('building', 'yes'); pick = lambda *q: next(m for m, top in q if r < top); big = k == 'apartments' or h > 15 and g.area > 420
+        if h > 52: return pick((5, .6), (4, .85), (1, 1))                                                                                     # the few towers
+        if k in ('office', 'commercial', 'hospital', 'school', 'university') or g.area > 1400: return pick((1, .32), (5, .58), (0, .78), (4, .9), (3, 1))
+        if lat < 51.5375 and lon > -.1760:
+            road = -.1580 - (lat - 51.5245) * 1.6                                                                                             # Park Road, from Baker Street to St John's Wood Church
+            if lon <= -.1442 and (lon > -.1500 or lat < 51.5305 and lon > road): return pick((2, .8), (0, .93), (1, 1))                       # Nash's terraces round Regent's Park
+            if lon > -.1442 or lat < 51.5300 and lon <= road: return pick((0, .5), (1, .78), (5, .93), (2, 1))                                # the estates east of Albany Street; Lisson Grove
+        if lat < 51.5400: return pick((1, .58), (0, .8), (5, .92), (2, 1)) if big else pick((2, .46), (0, .8), (1, 1))                        # St John's Wood and Maida Vale: mansion blocks among stucco villas
+        if lat < 51.5460 and -.1640 < lon < -.1520: return pick((2, .58), (0, .9), (1, 1))                                                    # Primrose Hill
+        if lat < 51.5480 and lon >= -.1520: return pick((0, .66), (2, .82), (1, .95), (5, 1))                                                 # Camden Town and Chalk Farm
+        if lat < 51.5530 and lon < -.1720: return pick((1, .62), (0, .82), (2, .92), (5, 1))                                                  # Swiss Cottage and South Hampstead
+        if lat < 51.5530 and lon < -.1580: return pick((2, .54), (1, .84), (0, 1))                                                            # Belsize Park
+        if lon < -.1690: return pick((1, .52), (0, .86), (2, 1))                                                                              # Hampstead and North End
+        return pick((0, .6), (1, .82), (2, .92), (5, 1))                                                                                      # Gospel Oak, Kentish Town and Dartmouth Park
     def material(oid, t, g, h, cx, cz, o, landmark):
         c = colour(t.get('building:colour') or t.get('building:facade:colour') or (o and o[2])); m = (t.get('building:material') or (o and o[3]) or '').split(';')[0]
         r = rnd(oid, 1); k = t.get('building', 'yes')
@@ -254,6 +270,7 @@ def main(osm, ov, docks, outdir, centre=None):
         if k in ('palace', 'civic', 'public', 'government', 'museum'): return 3, c
         if h > 52 and PIECE == 'centre': return 4, c
         if PIECE == 'east': return east(t, g, h, cx, cz, r), c
+        if PIECE == 'north': return north(t, g, h, cx, cz, r), c
         city = cx > 1500 and -1500 < cz < 250
         if k in ('office', 'commercial') or g.area > 1400:
             if city: return (4 if r < .48 else 3 if r < .85 else 1), c
@@ -346,7 +363,7 @@ def main(osm, ov, docks, outdir, centre=None):
             g = area_poly(a)
             if not g.is_empty and g.intersects(EDGE) and not tunnel(t):
                 g = g.intersection(AREA.buffer(900)); (thames if g.area > 60000 and (t.get('water') == 'river' or t.get('tidal') == 'yes' or g.area > 250000 and PIECE == 'centre') else ponds).append(g)   # the docks of the East lie almost level with their quays
-    river = unary_union(thames); pond = unary_union(ponds).difference(river)
+    river = unary_union(thames) if thames else Polygon(); pond = unary_union(ponds).difference(river)   # a piece away from the Thames has no river at all
     log('thames %.0f m2 ponds %.0f m2' % (river.area, pond.area))
     bridges = []; bridge_lines = []
     for a in d['areas']:
@@ -401,7 +418,7 @@ def main(osm, ov, docks, outdir, centre=None):
     def gn(i, p):
         if i not in gid: gid[i] = len(gxy); gxy.append(p)
         return gid[i]
-    hoods = [(P(n[1], n[2]), n[3]['name']) for n in d['nodes'] if n[3].get('place') in ('suburb', 'neighbourhood', 'quarter') and 'name' in n[3]]
+    hoods = [(P(n[1], n[2]), n[3]['name']) for n in d['nodes'] if n[3].get('place') in ('suburb', 'neighbourhood', 'quarter', 'town') and 'name' in n[3]]   # Hampstead is mapped as a town
     for w, ww, one in graph_w:
         pts, ids, s = PL(w[2]), w[3], 0; t = w[1]
         if t.get('oneway') == '-1': pts, ids = pts[::-1], ids[::-1]

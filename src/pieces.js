@@ -15,9 +15,10 @@ import { replaced } from './world.js';
 import { openBays } from './parking.js';
 import { loadOpen, landSteps, openThings } from './road/open.js';
 import { Ears } from './sound/ears.js';
+import { Shops } from './shops.js';
 
 /** boxes: [x0, z0, x1, z1] in metres, the same as AREAS in tools/pieces.py. */
-export const PIECES = [{ id: 'east', name: 'East London', boxes: [[4164.10, -1780.16, 8529.13, 1668.90], [2847.66, -3560.32, 6104.11, -1780.16]] }];
+export const PIECES = [{ id: 'east', name: 'East London', boxes: [[4164.10, -1780.16, 8529.13, 1668.90], [2847.66, -3560.32, 6104.11, -1780.16]] }, { id: 'north', name: 'North-west London', boxes: [[-4288.81, -7231.90, -1101.65, -1780.16]] }];
 /** Where narrowboats lie: lat, lon, metres round it, at most so many. */
 const MOORED = { east: [[51.5114, -.0362, 190, 14]] };
 /** Metres before the border at which a piece is fetched: two minutes and more of hard pedalling. */
@@ -28,7 +29,7 @@ const gap = (b, x, z) => Math.hypot(Math.max(b[0] - x, 0, x - b[2]), Math.max(b[
 
 export class Pieces {
   /** g: what main.js has built: { renderer, scene, camera, ground, cities, streets, sky, horizon, T, signs, ... } */
-  constructor(g) { this.g = g; this.next = 0; this.list = PIECES.map(p => ({ ...p, state: 'far' })); }
+  constructor(g) { this.g = g; this.next = 0; this.list = PIECES.map(p => ({ ...p, state: 'far' })); this.shops = new Shops(g.scene, g.props, g.streets); /* the named shops of the centre, if src/shops.js lists any; each piece gets its own in build() */ }
   /** Metres to a piece, 0 inside it. */
   far(p, x, z) { return Math.min(...p.boxes.map(b => gap(b, x, z))); }
   /** The piece that has x, z in it, if any. */
@@ -65,7 +66,7 @@ export class Pieces {
     // from here on it can be ridden
     const { e } = await eased(g.streets.extending(S, sp.head.join), breath); await eased(g.streets.tightening(), breath); mark('joined'); await breath(true);
     await eased(g.props.widen(P, e), breath); mark('props'); await breath(true); g.ground.road.widen({ gp, props: P }, e); mark('roads'); await breath(true); g.traffic.people.town(P.whole, gp.get('cross'), P.bare); await breath(); g.ui.widen(P.docks); await breath(); g.map(S, gp); mark('map'); await breath(true);
-    g.ground.widen(land); g.cities.push(city); land.group.visible = city.group.visible = true; settleMore(land.group, [city.group]); g.real.widen(P.L.road_works || []); g.plaques()?.widen(P.L.plaque || [], extras?.plaque || [], p.id); await this.moor(p, gp);
+    g.ground.widen(land); g.cities.push(city); land.group.visible = city.group.visible = true; settleMore(land.group, [city.group]); g.real.widen(P.L.road_works || []); g.plaques()?.widen(P.L.plaque || [], extras?.plaque || [], p.id); await this.moor(p, gp); p.shops = new Shops(g.scene, P, S, p.id);
     for (const r of g.scene.userData.roofs || []) g.horizon.queue.push({ kind: 'bits', ...r }); if (lean) g.scene.userData.roofs = null; cover(p.boxes); g.horizon.widen(); mark('open'); await breath(true);
     g.sky.widen([bp, g.bp], land.bounds, p.boxes, P.K.lamp, P.K.tree, S); mark('light');
     Ears.survey({ props: P, gp, bp, bounds: land.bounds, boxes: p.boxes }, () => breath(true), g.sound.world.map).catch(() => {});

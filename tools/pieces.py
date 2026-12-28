@@ -4,6 +4,7 @@ import os
 AREAS = {
     'centre': ((51.4930, -0.1560, 51.5240, -0.0680), (51.4795, -0.1850, 51.5035, -0.1555), (51.4795, -0.1850, 51.4935, -0.1225)),   # the first ride area; Chelsea and South Kensington; Pimlico
     'east': ((51.4930, -0.0680, 51.5240, -0.0050), (51.5240, -0.0870, 51.5400, -0.0400)),   # Whitechapel to Canary Wharf; Shoreditch and Bethnal Green
+    'north': ((51.5240, -0.1900, 51.5730, -0.1440),),   # Regent's Park and St John's Wood up to Hampstead Heath
 }
 PIECE = os.environ.get('PIECE', 'centre'); BOXES = AREAS[PIECE]
 S, W, N, E = min(b[0] for b in BOXES), min(b[1] for b in BOXES), max(b[2] for b in BOXES), max(b[3] for b in BOXES)

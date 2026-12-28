@@ -4,6 +4,7 @@ import { look } from './shops.js';
 import { hash, clamp } from '../data.js';
 import { SIGN } from '../textures.js';
 import { aged } from './lived.js';
+import { NAMED, named } from './named.js';
 
 export const SURF = { stock: 0, red: 1, brick: 0, stucco: 2, paint: 2, stone: 3, concrete: 5, smooth: 6, metal: 7, tile: 8, faience: 8, granite: 9, timber: 10, painted: 11 }; // names a style may use for a surface
 const HEAD = { none: 0, brick: 1, stone: 2, hood: 3 }, DOOR = { panel: 0, glazed: 1, boarded: 2, flush: 3 }, SIDE = { none: 0, left: 1, middle: 2, right: 3 }, SHOP = { shelves: 1, cafe: 2, clothes: 3, office: 4, shut: 6 }, KIND = { windows: 0, shop: 1, house: 2, curtain: 3, blank: 4 };
@@ -47,7 +48,7 @@ export function finish(L, f) {
   L.floors.forEach((q, i) => { for (const k in FL) q[k] ??= FL[k]; q.i = i; q.y = y; y += q.h; if (q.shops) { q.kind = 'shop'; q.n = q.shops.length; } if (q.doors?.length && q.kind === 'windows') q.kind = 'house'; q.x0 ??= 0; q.n = Math.max(0, Math.round(q.n)); q.bw ??= (f.W - q.x0 * 2) / Math.max(1, q.n); const rep = q.repeat || 1, lh = q.h / rep; q.lh = lh; if (q.kind !== 'shop' && (q.bw < .8 || !q.n)) { q.n = 0; q.kind = 'blank'; }
     if (q.win && q.kind !== 'shop') { const w = q.win; w.sill ??= .8; w.arch ??= 0; w.cols ??= 1; w.rows ??= 1; w.meet ??= 0; w.lights ??= 1; w.fw ??= .06; w.depth ??= .13; w.w = Math.min(w.w ?? 1.1, q.bw - .24); w.h = Math.min(w.h ?? 1.7, lh - w.sill - .12); if (w.h < .3 || w.w < .3) q.kind = 'blank'; } else if (q.kind === 'windows') q.kind = 'blank';
     if (q.doors?.length) { const d = q.door ??= {}; d.w ??= .95; d.fan ??= .5; d.h = Math.min(d.h ?? 2.1 + d.fan, q.h - .25); d.sill ??= .15; d.arch ??= 0; d.color ??= 0x1a1c1e; d.kind ??= 'panel'; d.depth ??= .22; d.w = Math.min(d.w, q.bw - .2); }
-    for (const s of q.shops || []) { s.paint ??= 0x1c2a33; s.sign ??= -1; s.ink ??= inkOn(s.paint, s.sign); s.door ??= 'right'; if (s.sells !== 'shut') s.sells = told(s.sign) ?? s.sells ?? 'shelves'; s.stall ??= .5; s.recess ??= .16; s.fascia ??= .62; s.top ??= Math.min(q.h - .16, 3.9); } });
+    for (const s of q.shops || []) { s.paint ??= 0x1c2a33; s.sign ??= -1; s.ink ??= inkOn(s.paint, s.sign); s.door ??= 'right'; if (s.sells !== 'shut') s.sells = told(s.sign) ?? s.sells ?? 'shelves'; s.stall ??= .5; s.recess ??= .16; s.fascia ??= .62; s.top ??= Math.min(q.h - .16, 3.9); } if (NAMED.length) q.shops?.forEach((s, k) => named(f, q, k, s)); /* a shop with its real name: src/shops.js */ });
   L.parapet = f.H - y; return aged(L, f);
 }
 /** Every opening of floor q: {x (middle), y (bottom), w, h, i, floor, door, blank, arch}. */
