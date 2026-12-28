@@ -135,10 +135,10 @@ export const RIDERS = [
 ];
 export const PATCHES = [
   { id: 'westend', name: 'West End', at: [51.51005, -.13456, 60], line: 'Theatres, tourists and a phone in every hand.' },
-  { id: 'sjw', name: 'St John’s Wood', at: [51.5326, -.1687, 330], piece: 'north', line: 'The High Street, Lord’s and Abbey Road.' },
-  { id: 'primrose', name: 'Primrose Hill', at: [51.5406, -.1572, 240], piece: 'north', line: 'The hill, the zoo and Regent’s Park Road.' },
-  { id: 'swiss', name: 'Swiss Cottage', at: [51.5433, -.1747, 340], piece: 'north', line: 'Finchley Road at rush hour.' },
-  { id: 'hampstead', name: 'Hampstead', at: [51.5559, -.1781, 160], piece: 'north', line: 'The village, the Heath and the long way down.' },
+  { id: 'sjw', name: 'St John’s Wood', at: [51.5328, -.1698, 143], piece: 'north', line: 'The High Street, Lord’s and Abbey Road.' },
+  { id: 'primrose', name: 'Primrose Hill', at: [51.54167, -.15677, 215], piece: 'north', line: 'The hill, the zoo and Regent’s Park Road.' },
+  { id: 'swiss', name: 'Swiss Cottage', at: [51.5422, -.1751, 8], piece: 'north', line: 'Finchley Road at rush hour.' },
+  { id: 'hampstead', name: 'Hampstead', at: [51.55546, -.17529, 288], piece: 'north', line: 'The village, the Heath and the long way down.' },
   { id: 'southbank', name: 'South Bank', at: [51.5062, -.1166, 250], line: 'The river walk, and nowhere for a police car to follow.' },
 ];
 

@@ -18,7 +18,7 @@ It is a work of fiction and a satire. Taking a phone from somebody's hand is a c
 | Licence | [MIT](LICENSE), the same licence as Boris Bikes. Fork it, change it and publish your own |
 | Plays on | Any recent phone or computer browser. No install, no account, nothing to pay |
 | A run | Three minutes, one player |
-| Where | Central London: the West End and the South Bank to start from, with more of the map as you ride |
+| Where | Central London, East London and the north-west: start in the West End, on the South Bank, in St John's Wood, Primrose Hill, Swiss Cottage or Hampstead. More of the map loads as you ride |
 | Made with | JavaScript, [three.js](https://threejs.org), Jolt Physics and Vite. No server is needed to host it |
 | Feedback | [Say what you think](../../issues/new/choose): what was fun, what was unfair, what broke |
 | Status | Playable. Tested in an emulated phone browser. Reports from real phones are welcome |
@@ -65,6 +65,16 @@ The level runs from 1 to 5 and is set by the phones taken in the run. It reaches
 Pensioners, children, parents, anybody with a pram and anybody on a bench never fight. The rider only ever dodges, blocks and shoves. It is slapstick: nobody is hurt.
 
 Every one of these numbers is a pair in `src/snatch/rules.js`, written `[at level 1, at level 5]`. Change `LEVEL.phones` to make the climb slower or faster.
+
+### Where you can ride
+
+| Part of the map | What is there |
+|---|---|
+| Central London | The West End, the South Bank, the City, Westminster, Kensington and Chelsea. It loads before the first ride |
+| East London | Whitechapel, Wapping, Limehouse, Poplar, Canary Wharf, Shoreditch and Bethnal Green |
+| North-west London | Regent's Park and the Zoo entrance with the Snowdon Aviary, St John's Wood and the Abbey Road crossing, Primrose Hill, Swiss Cottage, Finchley Road, Hampstead, the Heath, the Hill Garden and Pergola and Kenwood House. This is as far north as the map goes |
+
+East and north-west London load when you start there or ride towards them. The streets, buildings, trees and docks come from open map data. The ground is flat, so the hills have no view yet. Two north-west shops, Panzer's in St John's Wood and Natural Natural on Finchley Road, carry their real names in plain letters. Every other shop name is invented.
 
 ## Run it
 
@@ -145,7 +155,7 @@ npm run build && node tools/check-map.mjs && node tools/check-crowds.mjs && node
 
 These are the checks that run on every pull request. They compare every packed map section with the source data, check the bounds of moving and parked objects and start the built game, checking for missing files and duplicate picture downloads. They need Chrome or Chromium but no graphics card. Set `CHROME_BIN` to a browser's path if Chrome is not installed.
 
-`node tools/test.mjs <suite>` plays the plain city in headless Chrome (it opens the game with `?ride`). Suites: docks, sights, startups, starts, jobs, bells, plaques, photos, models, traffic, hours, keys, buttons, panels, touch, saves, speed, lanes, falls, devices, spill, crashes, roads, fox. They need a real graphics card.
+`node tools/test.mjs <suite>` plays the plain city in headless Chrome (it opens the game with `?ride`). Suites: docks, sights, shops, startups, starts, jobs, bells, plaques, photos, models, traffic, hours, keys, buttons, panels, touch, saves, speed, lanes, falls, devices, spill, crashes, roads, fox. They need a real graphics card.
 
 The phone game can be driven from the browser console for testing: `LDN.snatch` is the referee, `LDN.snatch.start('westend')` starts a run and `LDN.step(seconds)` advances the game's clock without drawing.
 
