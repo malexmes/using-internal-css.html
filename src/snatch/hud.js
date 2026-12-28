@@ -2,7 +2,7 @@
 // Built for a phone held upright first; a desk with a keyboard gets the same display without the thumb controls.
 import * as THREE from 'three';
 import { clamp } from '../data.js';
-import { TITLE, STRAP, BYLINE, FICTION, HOW, TIPS, PATCHES, RIDERS, HEAT_WORDS, SAY } from './copy.js';
+import { TITLE, STRAP, BYLINE, FICTION, HOW, TIPS, PATCHES, RIDERS, HEAT_WORDS, SAY, QTE } from './copy.js';
 
 const el = (t, c, h, p) => { const e = document.createElement(t); if (c) e.className = c; if (h) e.innerHTML = h; p?.append(e); return e; };
 export const money = n => '£' + Math.round(n).toLocaleString('en-GB');
@@ -12,12 +12,12 @@ const ARROW = '<svg viewBox="-12 -12 24 24" aria-hidden="true"><path d="M0-10 8 
 const MUSIC = { on: 'Music: on', own: 'Music: my own', off: 'Music: off' }, GFX = { auto: 'Graphics: auto', low: 'Graphics: low', medium: 'Graphics: medium', high: 'Graphics: high' };
 
 export class Hud {
-  /** root: the game's #ui. on: what the buttons do: { wake, start(id), again, menu, free, pause, grab, hop, view, hold(key, down), music(), quality(), time(), credits } */
+  /** root: the game's #ui. on: what the buttons do: { wake, start(id), again, menu, free, pause, grab, hop, view, hold(key, down), fight(button), music(), quality(), time(), credits } */
   constructor(root, on) {
     this.root = root; this.on = on; this.v = new THREE.Vector3(); this.steer = 0; this.last = {}; const L = this.el = el('div', 'sn', '', root);
     // ---- the run
-    this.bar = el('div', 'sn-bar off', `<div class="sn-cash"><b>£0</b><span></span></div><div class="sn-clock"><b>3:00</b><span class="sn-fence">${ARROW}<em></em></span></div><div class="sn-heat"><div class="sn-pips">${'<i></i>'.repeat(5)}</div><span></span></div><button class="sn-pause" aria-label="Pause"><i></i><i></i></button>`, L);
-    this.cashEl = this.bar.querySelector('.sn-cash b'); this.bagEl = this.bar.querySelector('.sn-cash span'); this.clockEl = this.bar.querySelector('.sn-clock b'); this.fenceEl = this.bar.querySelector('.sn-fence'); this.heatEl = this.bar.querySelector('.sn-heat'); this.bar.querySelector('.sn-pause').onclick = () => on.pause();
+    this.bar = el('div', 'sn-bar off', `<div class="sn-cash"><b>£0</b><span></span></div><div class="sn-clock"><b>3:00</b><span class="sn-fence">${ARROW}<em></em></span></div><div class="sn-heat"><div class="sn-pips">${'<i></i>'.repeat(5)}</div><em></em><span></span></div><button class="sn-pause" aria-label="Pause"><i></i><i></i></button>`, L);
+    this.cashEl = this.bar.querySelector('.sn-cash b'); this.bagEl = this.bar.querySelector('.sn-cash span'); this.clockEl = this.bar.querySelector('.sn-clock b'); this.fenceEl = this.bar.querySelector('.sn-fence'); this.heatEl = this.bar.querySelector('.sn-heat'); this.bonusEl = this.heatEl.querySelector('em'); this.bar.querySelector('.sn-pause').onclick = () => on.pause();
     this.marksEl = el('div', 'sn-marks', '', L); this.pool = [];
     this.cardEl = el('div', 'sn-card off', '<b></b><span></span>', L); this.popEl = el('div', 'sn-pops', '', L); this.noteEl = el('div', 'sn-note off', '<b></b><span></span>', L); this.noteEl.setAttribute('role', 'status');
     this.collarEl = el('div', 'sn-collar off', `<div><i></i></div><span>${SAY.collar}</span>`, L); this.edge = el('div', 'sn-edge', '', L); this.countEl = el('div', 'sn-count off', '', L); this.chainEl = el('div', 'sn-chain off', '', L);
@@ -29,6 +29,10 @@ export class Hud {
     zone.onpointerup = zone.onpointercancel = e => { if (e.pointerId !== id) return; id = null; this.steer = 0; track.classList.remove('on'); };
     const tap = (q, f) => { const b = P.querySelector(q); b.onpointerdown = e => { e.preventDefault(); on.wake(); b.classList.add('down'); f(); }; b.onpointerup = b.onpointercancel = b.onpointerleave = () => b.classList.remove('down'); return b; }, hold = (q, k) => { const b = P.querySelector(q), up = () => { b.classList.remove('down'); on.hold(k, false); }; b.onpointerdown = e => { e.preventDefault(); on.wake(); try { b.setPointerCapture(e.pointerId); } catch {} b.classList.add('down'); on.hold(k, true); }; b.onpointerup = b.onpointercancel = up; return b; };
     this.snatchEl = tap('.sn-snatch', () => on.grab()); tap('.sn-hop', () => on.hop()); tap('.sn-view', () => on.view()); this.boostEl = hold('.sn-boost', 'sprint'); hold('.sn-brake', 'brake'); this.fuel = this.boostEl.firstChild;
+    // ---- the struggle: a prompt in the middle of the glass, and buttons of its own under the thumbs. With a keyboard they can be clicked too, and each shows its key.
+    const Q = this.qteEl = el('div', 'sn-qte off', '<b></b><strong></strong><div class="sn-q-bar"><i></i><em></em><u></u></div><div class="sn-q-time"><i></i></div><div class="sn-q-hits"></div>', L); Q.setAttribute('role', 'status'); this.q = { title: Q.children[0], say: Q.children[1], fill: Q.children[2].children[0], zone: Q.children[2].children[1], needle: Q.children[2].children[2], time: Q.children[3].firstChild, hits: Q.children[4] };
+    const F = this.fpad = el('div', 'sn-fpad off', `<button class="sn-f sn-f-l" data-k="left"><kbd>A</kbd><i>◀</i><b>${QTE.dodge}</b></button><button class="sn-f sn-f-b" data-k="block"><kbd>S</kbd><i>■</i><b>${QTE.guard}</b></button><button class="sn-f sn-f-r" data-k="right"><kbd>D</kbd><i>▶</i><b>${QTE.dodge}</b></button><button class="sn-f sn-f-go" data-k="pull"><kbd>Space</kbd><b>${QTE.pull}</b></button>`, L); this.goEl = F.lastChild.lastChild;
+    for (const b of F.children) { b.onpointerdown = e => { e.preventDefault(); on.wake(); b.classList.add('down'); on.fight(b.dataset.k); }; b.onpointerup = b.onpointercancel = b.onpointerleave = () => b.classList.remove('down'); b.tabIndex = -1; }
     this.keysEl = el('div', 'sn-keys off', '<kbd>Space</kbd> snatch <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> ride <kbd>Shift</kbd> boost <kbd>X</kbd> hop <kbd>V</kbd> view <kbd>Esc</kbd> pause', L);
     // ---- before and after
     this.titleEl = el('div', 'sn-title off', '', L); this.overEl = el('div', 'sn-over off', '', L); this.sheet = el('div', 'sn-sheet off', '', L); this.sheet.onclick = e => { if (e.target === this.sheet) this.sheet.classList.add('off'); };
@@ -50,11 +54,11 @@ export class Hud {
   }
   how() { const S = this.sheet; S.innerHTML = ''; const c = el('div', 'sn-box', '<h2>How to play</h2>', S), u = el('ol', '', '', c); for (const [b, t] of HOW) { const li = el('li', '', '', u); el('b', '', '', li).textContent = b; li.append(t); } el('p', 'sn-small', '', c).textContent = this.touch ? 'Slide a thumb anywhere to steer. The bike pedals by itself: Brake slows it, Boost is a burst from the battery.' : 'Space or E snatches. W A S D or the arrow keys ride, Shift is a burst from the battery, X hops a kerb.'; const ul = el('ul', 'sn-tips', '', c); for (const t of TIPS) el('li', '', '', ul).textContent = t; const b = el('button', 'sn-go', 'Got it', c); b.onclick = () => S.classList.add('off'); S.classList.remove('off'); b.focus({ preventScroll: true }); }
   // ---- the run
-  run(on) { for (const e of [this.bar, this.pad]) e.classList.toggle('off', !on); this.keysEl.classList.toggle('off', !on || this.touch); if (on) { clearTimeout(this.kt); this.kt = setTimeout(() => this.keysEl.classList.add('off'), 14000); } else { this.card(null); this.marks([], null); this.collar(0); this.chain(0); this.noteEl.classList.add('off'); this.steer = 0; } }
+  run(on) { for (const e of [this.bar, this.pad]) e.classList.toggle('off', !on); this.keysEl.classList.toggle('off', !on || this.touch); if (on) { clearTimeout(this.kt); this.kt = setTimeout(() => this.keysEl.classList.add('off'), 14000); } else { this.card(null); this.marks([], null); this.collar(0); this.chain(0); this.qte(null); this.noteEl.classList.add('off'); this.steer = 0; } }
   /** The figures along the top. */
   set(o) {
     const L = this.last; if (o.cash !== L.cash) { L.cash = o.cash; this.cashEl.textContent = money(o.cash); } const bag = o.bag ? `Bag ${o.bag} · ${money(o.worth)}` : 'Bag empty'; /* red while one of them is tracked */ if (bag !== L.bag) { L.bag = bag; this.bagEl.textContent = bag; this.bagEl.classList.toggle('hot', !!o.tracked); }
-    const t = clock(o.t); if (t !== L.t) { L.t = t; this.clockEl.textContent = t; this.clockEl.classList.toggle('late', o.t <= 30); } if (o.heat !== L.heat) { L.heat = o.heat; this.heatEl.dataset.n = o.heat; this.heatEl.lastChild.textContent = HEAT_WORDS[o.heat]; [...this.heatEl.firstChild.children].forEach((e, i) => e.classList.toggle('on', i < o.heat)); }
+    const t = clock(o.t); if (t !== L.t) { L.t = t; this.clockEl.textContent = t; this.clockEl.classList.toggle('late', o.t <= 30); } if (o.heat !== L.heat) { L.heat = o.heat; this.heatEl.dataset.n = o.heat; this.heatEl.lastChild.textContent = HEAT_WORDS[o.heat]; [...this.heatEl.firstChild.children].forEach((e, i) => e.classList.toggle('on', i < o.heat)); } if (o.bonus !== L.bonus || o.level !== L.level) { L.bonus = o.bonus; L.level = o.level; this.bonusEl.textContent = SAY.level(o.level, o.bonus); this.bonusEl.dataset.n = o.level; } // the level of the run, and what heat adds to the next phone
     const f = clamp(o.battery, 0, 1); if (Math.abs(f - (L.f ?? -1)) > .01) { L.f = f; this.fuel.style.transform = `scaleY(${f.toFixed(2)})`; this.boostEl.classList.toggle('flat', f < .04); }
   }
   /** Which way and how far to the nearest fence. turn: radians clockwise from straight ahead. */
@@ -77,6 +81,16 @@ export class Hud {
   /** How nearly caught, 0 to 1. */
   /** The meter of whoever is closing in: the police (k, 0 to 1: full means caught), or else the courier's camera (film). */
   collar(k, film = 0) { const cam = !(k > .02) && film > .02, v = cam ? film : k, on = v > .02; if (on !== this.last.col) { this.last.col = on; this.collarEl.classList.toggle('off', !on); } if (cam !== this.last.cam) { this.last.cam = cam; this.collarEl.classList.toggle('cam', cam); this.collarEl.lastChild.textContent = cam ? SAY.film : SAY.collar; } if (on) this.collarEl.firstChild.firstChild.style.transform = `scaleX(${Math.min(1, v).toFixed(3)})`; this.edge.style.opacity = on && !cam ? (.25 + k * .75).toFixed(2) : 0; }
+  /**
+   * The struggle and the fight. o: null, or { pad: 'tug' | 'fight', kind: 'mash' | 'time' | 'fight', title, say, want: the button to press ('pull', 'left', 'right', 'block' or ''), go: what the big button says,
+   * left: time left, 0 to 1; for 'mash' k: how far, 0 to 1; for 'time' needle: 0 to 1 and zone: [from, to]; for 'fight' hits and most }.
+   */
+  qte(o) {
+    const E = this.qteEl, F = this.fpad, q = this.q, L = this.last, on = !!o; if (on !== !!L.qte) { L.qte = on; E.classList.toggle('off', !on); F.classList.toggle('off', !on); this.el.classList.toggle('fighting', on); this.root.classList.toggle('sn-fight', on); this.zoneT = 0; if (on) this.card(null); else for (const b of F.children) b.classList.remove('down'); } if (!on) return;
+    this.text(q.title, `${o.title} · ${QTE.level} ${o.lvl}`); this.text(q.say, o.say); this.text(this.goEl, o.go); if (E.dataset.k !== o.kind) E.dataset.k = o.kind; if (F.dataset.k !== o.pad) F.dataset.k = o.pad; if (F.dataset.want !== o.want) F.dataset.want = E.dataset.want = o.want;
+    if (o.kind === 'mash') q.fill.style.transform = `scaleX(${clamp(o.k, 0, 1).toFixed(3)})`; else if (o.kind === 'time') { q.zone.style.left = (o.zone[0] * 100).toFixed(1) + '%'; q.zone.style.width = ((o.zone[1] - o.zone[0]) * 100).toFixed(1) + '%'; q.needle.style.left = (o.needle * 100).toFixed(1) + '%'; }
+    q.time.style.transform = `scaleX(${clamp(o.left, 0, 1).toFixed(3)})`; const pips = (n, of, c) => Array.from({ length: of }, (_, i) => `<i${i < n ? ` class="${c}"` : ''}></i>`).join(''), h = o.kind === 'fight' ? `${o.hits}/${o.most}/${o.run}/${o.chain}` : ''; if (h !== L.hits) { L.hits = h; q.hits.innerHTML = h ? `<span>${QTE.hits}</span>${pips(o.hits, o.most, 'on')}` + (o.chain > 1 ? `<span class="gap">${QTE.row}</span>${pips(o.run, o.chain, 'ok')}` : '') : ''; } // the second row of dots: how many in a row have been dodged, of how many it takes
+  }
   chain(n) { if (n === this.last.chain) return; this.last.chain = n; this.chainEl.classList.toggle('off', n < 2); if (n >= 2) { this.chainEl.textContent = `×${n} chain`; this.chainEl.classList.remove('bump'); void this.chainEl.offsetWidth; this.chainEl.classList.add('bump'); } }
   count(t) { const E = this.countEl; E.classList.toggle('off', !t); if (!t) return; if (E.textContent !== String(t)) { E.textContent = t; E.classList.remove('bump'); void E.offsetWidth; E.classList.add('bump'); } }
   // ---- the end

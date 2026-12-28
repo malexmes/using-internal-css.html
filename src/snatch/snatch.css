@@ -27,6 +27,7 @@
 .sn-pips i { width: 13px; height: 16px; border-radius: 2px; background: #ffffff40; transform: skewX(-14deg); box-shadow: 0 1px 4px #0007 }
 .sn-pips i.on { background: var(--risk) } .sn-heat[data-n="4"] i.on, .sn-heat[data-n="5"] i.on { background: var(--bad) }
 .sn-heat span { display: block; margin-top: 6px; font-size: 12px; line-height: 1.1 }
+.sn-heat em { display: block; margin-top: 5px; font: 700 13px/1 'Archivo Narrow', sans-serif; font-style: normal; color: var(--go); letter-spacing: .02em } .sn-heat em:empty { display: none } .sn-heat em + span { margin-top: 3px } .sn-heat em[data-n="3"] { color: var(--risk) } .sn-heat em[data-n="4"], .sn-heat em[data-n="5"] { color: var(--bad) }
 .sn-pause { pointer-events: auto; width: 44px; height: 44px; border-radius: 50%; background: var(--glass); display: grid; grid-auto-flow: column; place-content: center; gap: 5px }
 .sn-pause i { width: 4px; height: 15px; background: #fff; border-radius: 1px }
 
@@ -72,6 +73,31 @@
 .sn-hop { right: calc(108px + var(--pr)); bottom: calc(108px + var(--pb)); width: 60px; height: 60px; font-size: 13px }
 .sn-view { right: calc(10px + var(--pr)); top: calc(60px + var(--pt)); width: 44px; height: 44px; font-size: 11px; letter-spacing: 0 }
 
+/* ---- the struggle and the fight: a prompt in the middle, and buttons of their own */
+/* the prompt sits under the figures, where the map was, so that both of them can be seen; anything else said moves down to just above the buttons */
+.sn.fighting .sn-pad .sn-b, .sn.fighting .sn-card, .sn.fighting .sn-keys, .sn.fighting .sn-chain { display: none } #ui.sn-fight > .where { visibility: hidden }
+.sn.fighting .sn-note { top: auto; bottom: calc(150px + var(--pb)) }
+.sn-qte { position: absolute; left: 50%; top: calc(80px + var(--pt)); transform: translateX(-50%); width: min(320px, calc(100vw - 36px)); padding: 10px 14px 12px; border-radius: 14px; background: var(--glass); border-top: 4px solid var(--risk); text-align: center }
+.sn-qte > b { display: block; font-size: 14px; line-height: 1; letter-spacing: .14em; text-transform: uppercase; opacity: .8 }
+.sn-qte strong { display: block; margin-top: 4px; font: 700 34px/1 'Archivo Narrow', sans-serif; text-transform: uppercase }
+.sn-qte[data-want=left] strong, .sn-qte[data-want=right] strong, .sn-qte[data-want=block] strong { color: var(--risk) } .sn-qte[data-want=pull] strong { color: var(--go) }
+.sn-q-bar { position: relative; height: 22px; margin-top: 10px; border-radius: 5px; background: #ffffff29 }
+.sn-q-bar i { position: absolute; inset: 0; transform-origin: left; transform: scaleX(0); background: var(--go); transition: transform .08s }
+.sn-q-bar i { border-radius: 5px } .sn-q-bar em { position: absolute; top: 0; bottom: 0; background: var(--go) } .sn-q-bar u { position: absolute; top: -5px; bottom: -5px; width: 8px; margin-left: -4px; border-radius: 3px; background: #fff; box-shadow: 0 0 0 2px #0d0f12 }
+.sn-qte[data-k=mash] .sn-q-bar em, .sn-qte[data-k=mash] .sn-q-bar u, .sn-qte[data-k=time] .sn-q-bar i, .sn-qte[data-k=fight] .sn-q-bar { display: none }
+.sn-q-time { height: 6px; margin-top: 9px; border-radius: 3px; background: #ffffff29; overflow: hidden } .sn-q-time i { display: block; height: 100%; transform-origin: left; background: var(--bad) }
+.sn-q-hits { display: flex; align-items: center; justify-content: center; gap: 6px; margin-top: 9px; font-size: 12px; text-transform: uppercase; letter-spacing: .08em } .sn-q-hits:empty { display: none } .sn-q-hits span { opacity: .8; margin-right: 2px } .sn-q-hits i { width: 13px; height: 13px; border-radius: 50%; background: #ffffff40 } .sn-q-hits i.on { background: var(--bad) } .sn-q-hits i.ok { background: var(--go) } .sn-q-hits .gap { margin-left: 10px }
+.sn-fpad { position: absolute; inset: 0 }
+.sn-f { position: absolute; pointer-events: auto; touch-action: none; display: grid; place-content: center; justify-items: center; gap: 4px; bottom: calc(26px + var(--pb)); width: 76px; height: 88px; border-radius: 18px; background: #191c21e6; border: 3px solid #ffffff59; color: #fff; text-transform: uppercase; letter-spacing: .05em; transition: transform .08s, background .12s, opacity .12s }
+.sn-f b { font-size: 15px; line-height: 1 } .sn-f i { font-style: normal; font-size: 22px; line-height: 1 } .sn-f.down { transform: scale(.93) }
+.sn-f kbd { font: 700 12px/1 Cabin, sans-serif; min-width: 22px; padding: 4px 5px; border-radius: 5px; background: #f7f5ee; color: #14161a; letter-spacing: 0 } .touch .sn-f kbd { display: none }
+.sn-f-l { left: calc(12px + var(--pl)) } .sn-f-b { left: calc(94px + var(--pl)) } .sn-f-r { left: calc(176px + var(--pl)) }
+.sn-f-go { right: calc(14px + var(--pr)); bottom: calc(22px + var(--pb)); width: 112px; height: 112px; border-radius: 50% } .sn-f-go b { font-size: 24px }
+.sn-fpad[data-k=tug] .sn-f-l, .sn-fpad[data-k=tug] .sn-f-b, .sn-fpad[data-k=tug] .sn-f-r { display: none }
+.sn-fpad:not([data-want=left]) .sn-f-l, .sn-fpad:not([data-want=right]) .sn-f-r, .sn-fpad:not([data-want=block]) .sn-f-b, .sn-fpad:not([data-want=pull]) .sn-f-go { opacity: .5 }
+.sn-fpad[data-want=left] .sn-f-l, .sn-fpad[data-want=right] .sn-f-r, .sn-fpad[data-want=block] .sn-f-b { background: var(--risk); color: #1a1205; border-color: #fff; box-shadow: 0 0 0 7px #ffb02052 }
+.sn-fpad[data-want=pull] .sn-f-go { background: var(--go); color: #10140a; border-color: #fff; box-shadow: 0 0 0 8px #b9ff3b47 }
+
 /* ---- the title, the rules, the result */
 .sn-title, .sn-over, .sn-sheet { position: absolute; inset: 0; pointer-events: auto; overflow: auto; overscroll-behavior: contain; -webkit-user-select: none; user-select: none }
 .sn-title { background: linear-gradient(180deg, #0d0f12d1 0, #0d0f1200 34%, #0d0f1200 40%, #0d0f12eb 74%) }
@@ -114,6 +140,7 @@
 /* a phone on its side, or any short window */
 @media (max-height: 520px) {
   .sn-card { top: calc(64px + var(--pt)) } .sn-note { top: calc(118px + var(--pt)) } .sn-count { font-size: 96px }
+  .sn-qte { top: calc(76px + var(--pt)); width: 300px; padding: 7px 12px 9px } .sn-qte > b { display: none } .sn-qte strong { margin-top: 0; font-size: 26px } .sn-q-bar { height: 16px; margin-top: 7px } .sn-q-time { margin-top: 7px } .sn-q-hits { margin-top: 6px } .sn.fighting .sn-note { bottom: calc(112px + var(--pb)) } .sn-f { width: 72px; height: 76px; bottom: calc(18px + var(--pb)) } .sn-f-b { left: calc(90px + var(--pl)) } .sn-f-r { left: calc(168px + var(--pl)) } .sn-f-go { width: 100px; height: 100px }
   .sn-snatch { width: 96px; height: 96px } .sn-boost { right: calc(122px + var(--pr)) } .sn-brake { bottom: calc(128px + var(--pb)); width: 66px; height: 66px } .sn-hop { right: calc(104px + var(--pr)); bottom: calc(100px + var(--pb)); width: 54px; height: 54px }
   #ui.snatch.touch > .where { top: calc(70px + env(safe-area-inset-top, 0px)) } #ui.snatch.touch > .where .mini { width: 72px; height: 72px } #ui.snatch.touch > .where .plate { display: none }
   .sn-title { background: linear-gradient(90deg, #0d0f12e0 0, #0d0f12b0 46%, #0d0f1200 100%) } .sn-title .sn-box { max-width: 600px; margin: 0; padding-top: calc(14px + var(--pt)) } .sn-title h1 { font-size: clamp(34px, 9vh, 56px); max-width: none } .sn-strap { margin-top: 6px; padding-bottom: 10px; font-size: 15px } .sn-by { display: inline; margin: 0 0 0 12px; font-size: 12px } .sn-line { margin: 2px 0 8px; min-height: 0 } .sn-go { height: 48px } .sn-small { margin-top: 8px }
@@ -125,6 +152,7 @@
   .sn-bar { left: 24px; right: 20px; top: 18px } .sn-cash b, .sn-clock b { font-size: 44px } .sn-cash span, .sn-fence { font-size: 15px } .sn-heat span { font-size: 14px } .sn-pips i { width: 18px; height: 21px }
   .sn-card { top: 104px } .sn-card b { font-size: 21px } .sn-card span { font-size: 14px } .sn-note { top: 182px } .sn-chain { right: 84px; top: 84px; font-size: 18px } .sn-m svg { width: 13px; height: 21px } .sn-m b { font-size: 15px }
   .sn-collar { left: 50%; bottom: 84px; transform: translateX(-50%); text-align: center; width: 280px }
+  .sn-qte { width: 380px; top: 104px } .sn-qte strong { font-size: 44px } .sn-q-bar { height: 26px } .sn.fighting .sn-note { bottom: 250px } .sn-f { bottom: 132px; width: 92px; height: 98px } .sn-f-l { left: calc(50% - 262px) } .sn-f-b { left: calc(50% - 162px) } .sn-f-r { left: calc(50% - 62px) } .sn-f-go { right: auto; left: calc(50% + 62px); bottom: 124px; width: 200px; height: 114px; border-radius: 22px }
   .sn-title { background: linear-gradient(90deg, #0d0f12e6 0, #0d0f12a6 40%, #0d0f1200 78%) } .sn-title .sn-box { margin: 0; max-width: 660px; padding: 44px 20px 32px 56px } .sn-chips { flex-wrap: wrap; margin: 0; padding: 2px 0 8px } .sn-title .sn-row { gap: 6px } .sn-title .sn-row button { padding: 0 10px }
 }
-@media (prefers-reduced-motion: reduce) { .sn > *, .sn-m svg, .sn-b { transition: none } .sn-pop { animation-duration: .9s; animation-timing-function: step-end } .sn-count.bump, .sn-chain.bump, .sn-clock b.late { animation: none } .sn-edge { animation: none; box-shadow: inset 0 0 80px 22px #ff2b2bd9 } }
+@media (prefers-reduced-motion: reduce) { .sn > *, .sn-m svg, .sn-b, .sn-f, .sn-q-bar i { transition: none } .sn-pop { animation-duration: .9s; animation-timing-function: step-end } .sn-count.bump, .sn-chain.bump, .sn-clock b.late { animation: none } .sn-edge { animation: none; box-shadow: inset 0 0 80px 22px #ff2b2bd9 } }

@@ -1,21 +1,21 @@
 # Publishes the game after each change to main, so that anybody can play it from a link.
-# Needs one setting, once: Settings, Pages, Source: GitHub Actions. Until then this run fails and nothing is published.
-# It builds what is on main only, and uses no secrets.
+# It builds what is on main and puts the finished site on the `gh-pages` branch, which GitHub Pages serves:
+# Settings, Pages, Source: Deploy from a branch, Branch: gh-pages. The game then lives at https://<account>.github.io/<repository>/.
+# The branch holds one commit, the latest build, so the repository does not grow with every release.
+# It uses no secrets: only the token every run is given, which may write to this repository and nothing else.
 name: Publish the game
 on:
   push:
     branches: [main]
   workflow_dispatch:
 permissions:
-  contents: read
-  pages: write
-  id-token: write
+  contents: write
 concurrency:
   group: pages
   cancel-in-progress: true
 jobs:
-  build:
-    name: Build the site
+  publish:
+    name: Build the site and put it online
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -26,24 +26,20 @@ jobs:
         with:
           node-version-file: .nvmrc
           cache: npm
-      - id: pages
-        uses: actions/configure-pages@v5
       - run: npm ci
       # SITE_URL gives shared links their preview picture.
       - run: npm run build
         env:
-          SITE_URL: ${{ steps.pages.outputs.base_url }}
-      - uses: actions/upload-pages-artifact@v3
-        with:
-          path: dist
-  publish:
-    name: Put it online
-    needs: build
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
-    steps:
-      - id: deployment
-        uses: actions/deploy-pages@v4
+          SITE_URL: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}
+      - name: Put the build on the gh-pages branch
+        working-directory: dist
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          touch .nojekyll
+          git init --quiet --initial-branch=gh-pages
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add --all
+          git commit --quiet --message "Publish ${GITHUB_SHA}"
+          git push --force "https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.git" gh-pages

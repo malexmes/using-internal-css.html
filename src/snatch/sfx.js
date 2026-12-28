@@ -22,4 +22,10 @@ export class Sfx {
   tick() { this.tone(1760, 1760, .04, .035, 'square'); }
   time() { [523, 659, 784, 1047, 784, 1047].forEach((f, i) => this.tone(f, f, .3, .06, 'triangle', i * .11)); }
   spill() { this.hiss(.4, .07, 400); this.tone(300, 80, .4, .07, 'sawtooth'); }
+  /** The struggle: a tug on the phone, higher as it comes away (k: 0 to 1). Then a fist through the air, a forearm in its way, one that lands, and a shove. */
+  tug(k = 0) { this.tone(190 + k * 260, 160 + k * 260, .07, .08, 'square'); this.hiss(.05, .05, 900); }
+  swing() { this.hiss(.24, .07, 480); }
+  block() { this.tone(150, 110, .09, .1, 'square'); this.hiss(.06, .08, 1400); }
+  hit() { this.tone(120, 45, .22, .16, 'sine'); this.hiss(.1, .12, 300, 0, 'lowpass'); this.tone(700, 240, .25, .04, 'sawtooth', .05); }
+  shove() { this.hiss(.2, .09, 600); this.tone(260, 520, .16, .07, 'triangle', .03); }
 }

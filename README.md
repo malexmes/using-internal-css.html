@@ -26,13 +26,43 @@ It is a work of fiction and a satire. Taking a phone from somebody's hand is a c
 | You do | What happens |
 |---|---|
 | Ride within arm's reach of somebody holding a phone | A marker lights over them: green if their head is down, amber if they are looking |
-| Press Snatch | Green comes away clean. Amber may not come away at all |
+| Press Snatch | Green usually comes away clean. Amber usually means a struggle |
+| Win the struggle | The owner holds on. Tap Pull fast, or press it when the needle is on green. Win and the phone is worth a quarter more |
+| Lose the struggle | Most people just keep the phone. Somebody who can look after themselves pulls you off the bike and squares up |
+| Fight your way out | Dodge left, block or dodge right as each one comes, then shove. Take two and you are down, and it is you who is robbed |
 | Go faster and chain grabs | Each phone is worth more |
 | Reach a fence, the green beam, and roll in slowly | The bag turns into money. Nothing counts until then |
 | Get noticed | Heat rises. First a courier with a helmet camera turns up, shouts so that the street looks up and films you. Then the police come |
+| Carry on with the heat up | Each bar of heat adds 20% to the next phone, and makes the police faster and quicker to nick you |
+| Take another phone | The level goes up, from 1 to 5, and never comes down. Everything above gets harder |
 | Let a police car stay close | The collar closes and the run ends. What you had already cashed in is yours |
 
 Cars keep to the road. A bike does not have to: parks, alleys and the wrong way down a one-way street all lose a pursuer.
+
+### It gets harder with every phone
+
+The level runs from 1 to 5 and is set by the phones taken in the run. It reaches 5 at the seventh phone. Cashing in does not bring it down.
+
+| | Level 1 (no phones yet) | Level 3 (3 phones) | Level 5 (7 phones) |
+|---|---|---|---|
+| An owner with their head down holds on | 8% of the time | 30% | 60% |
+| An owner who is looking holds on | 50% | 69% | 95% |
+| Taps of Pull to win, and the time for them | 5 to 6 in 2.6 s | 7 to 8 in 2.4 s | 10 to 11 in 2.1 s |
+| Green part of the timing bar | 30% | 25% | 18% |
+| A lost struggle becomes a fight (with somebody who will have one) | 35% | 63% | Always |
+| What they throw in a fight | 2, with 1.35 s to answer the first | 3, with 1.1 s | 5, with 0.7 s |
+| Dodges or blocks in a row before you can shove | 1 | 1 | 3 |
+| One that lands costs | Your best phone | Your best phone | Your 2 best phones |
+| Floored: the bag goes, and this share of your cash | 20% | 33% | 50% |
+| Heat added by every crime | As listed | A third more | 80% more |
+| Heat never falls below | 0 | 0.7 bars | 1.6 bars |
+| A patrol car notices a full bag from | 26 m | 41 m | 60 m |
+| Police cars, on top of what heat gives them | Nothing | 0.6 m/s faster, collar a third quicker | 1.3 m/s faster, collar 65% quicker, one more car |
+| The courier needs to film you for | 2.6 s | 2.1 s | 1.5 s |
+
+Pensioners, children, parents, anybody with a pram and anybody on a bench never fight. The rider only ever dodges, blocks and shoves. It is slapstick: nobody is hurt.
+
+Every one of these numbers is a pair in `src/snatch/rules.js`, written `[at level 1, at level 5]`. Change `LEVEL.phones` to make the climb slower or faster.
 
 ## Run it
 
@@ -56,10 +86,11 @@ The whole game mode lives in `src/snatch/`. Nothing else needs to change for new
 
 | File | What it holds | Change it to |
 |---|---|---|
-| `rules.js` | Every number: run length, reach, pay, heat, police, the courier, the fences | Tune the game. Start here |
+| `rules.js` | Every number: the level, run length, reach, pay, the struggle, the fight, heat, police, the courier, the fences | Tune the game. Start here |
 | `copy.js` | Every word the player reads, the handsets, the ranks, the patches, the fences and the riders | Rewrite the script, add a patch, a fence or a rider |
 | `marks.js` | Who in the crowd holds a phone, who is in reach, who saw it | Change what counts as a mark |
 | `heat.js` | The heat level, the police cars and the courier | Change who comes after you and when |
+| `struggle.js` | The tug of war over a phone and the fight that follows if it is lost | Change how owners fight back |
 | `drops.js` | The fences: green beams on the map | Change how cashing in looks |
 | `double.js` | Who you ride as: a figure from the crowd follows every movement of the city's own rider | Change how a stand-in is fitted to the bike |
 | `hud.js`, `snatch.css` | The display: title, figures, markers, touch controls, results | Restyle the game |
@@ -94,7 +125,7 @@ The courier with the camera is a type, not a person: no real individual, account
 
 ## Put it online
 
-This repository publishes itself. The workflow in `.github/workflows/pages.yml` builds the game and puts it on GitHub Pages after every change to `main`. Switch it on once, under Settings, Pages, Source: GitHub Actions. The game then lives at `https://<account>.github.io/<repository>/`, and a fork gets a link of its own the same way.
+This repository publishes itself. The workflow in `.github/workflows/pages.yml` builds the game after every change to `main` and puts the finished site on the `gh-pages` branch, which GitHub Pages serves. The game then lives at `https://<account>.github.io/<repository>/`. If the link shows nothing, switch Pages on once: Settings, Pages, Source: Deploy from a branch, Branch: `gh-pages`.
 
 Anywhere else, it is a static site: install with `npm ci`, build with `npm run build` and publish `dist/`. Set `SITE_URL` to the site's full address when building (such as `https://example.com`) so that shared links show the preview picture.
 

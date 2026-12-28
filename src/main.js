@@ -184,7 +184,7 @@ const kindOf = o => { const a = o.geometry?.attributes || {}; return [o.isInstan
 const PATIENCE = 3500, made = m => { if (window.UNMADE?.(m)) return false; const P = renderer.properties.get(m).programs; return !P || [...P.values()].every(q => q.isReady()); };
 function standIn(L) {
   if (!L.length) return null; const back = new Map(); for (const m of L) { back.set(m, []); m.visible = false; waiting.add(m); } const lands = new Set(); ground.group.traverse(o => lands.add(o)); const air = scene.background; scene.background = new THREE.Color(0xa9c4dd);
-  scene.traverse(o => { const m = o.material, L = o.isMesh && back.get(m); if (!L || m.transparent || !m.isMeshStandardMaterial || m.colorWrite === false) return; const tint = (o.geometry.attributes.color?.itemSize || 0) > 2, k = tint ? 'tint' : 'plain'; (m.userData.stand ??= {})[k] ??= new THREE.MeshLambertMaterial({ color: tint ? 0xffffff : o === ground.river ? 0x4d5a58 : lands.has(o) ? 0x6f6f6e : m.color.getHex() === 0xffffff ? 0xa59a88 : m.color.getHex(), vertexColors: tint, side: m.side }); o.material = m.userData.stand[k]; L.push(o); });
+  scene.traverse(o => { const m = o.material, L = o.isMesh && back.get(m); if (!L || m.transparent || !m.isMeshStandardMaterial || m.colorWrite === false || m.userData.noStand /* it places its own points (the crowd): a plain material would draw them all in one heap, so it waits unseen */) return; const tint = (o.geometry.attributes.color?.itemSize || 0) > 2, k = tint ? 'tint' : 'plain'; (m.userData.stand ??= {})[k] ??= new THREE.MeshLambertMaterial({ color: tint ? 0xffffff : o === ground.river ? 0x4d5a58 : lands.has(o) ? 0x6f6f6e : m.color.getHex() === 0xffffff ? 0xa59a88 : m.color.getHex(), vertexColors: tint, side: m.side }); o.material = m.userData.stand[k]; L.push(o); });
   return (async () => { while (back.size) { await new Promise(r => setTimeout(r, 120)); for (const [m, L] of back) if (made(m)) { for (const o of L) o.material = m; m.visible = true; waiting.delete(m); back.delete(m); for (const k in m.userData.stand) m.userData.stand[k].dispose(); delete m.userData.stand; await wait(); } } scene.background = air; })();
 }
 const start = o => { const t = renderer.getRenderTarget(); renderer.setRenderTarget(finish.rt); renderer.compile(o, camera, scene); renderer.setRenderTarget(t); };
@@ -221,7 +221,7 @@ function resting(dt) {
   return settled > 2;
 }
 function tick(now) {
-  const raw = Math.min(.1, (now - prev) / 1000 || .016), dt = jar.pass(raw, Math.min(.05, raw)); prev = now; if (frozen) return requestAnimationFrame(tick);
+  const raw = Math.min(.1, (now - prev) / 1000 || .016), real = jar.pass(raw, Math.min(.05, raw)), dt = real * (snatch?.slow(real) ?? 1) /* London Phone Snatcher: a struggle runs in slow motion */; prev = now; if (frozen) return requestAnimationFrame(tick);
   sim(dt);
   if (resting(dt)) { company(raw); updateSound(dt); }
   else render(raw, dt);
@@ -229,7 +229,7 @@ function tick(now) {
 }
 let frozen = false, dry = false, nod = false; const jar = new Jar();
 /** Tests run the world quickly through this: same rules, no pictures. */
-function advance(sec, dt = 1 / 30, each) { dry = true; try { for (let i = Math.round(sec / dt); i > 0; i--) { each?.(); sim(dt); render(dt, dt); } } finally { dry = false; } }
+function advance(sec, dt = 1 / 30, each) { dry = true; try { for (let i = Math.round(sec / dt); i > 0; i--) { each?.(); const d = dt * (snatch?.slow(dt) ?? 1); sim(d); render(d, d); } } finally { dry = false; } }
 /** What the rider has just run into, and whether that throws her off. */
 function knocks(p) {
   const c = spill.on ? null : bike.crash, v = bike.v; traffic.afoot = !!spill.on; if (traffic.hit(p, v)) { const k = traffic.smash; if (k && !fox.on && k.v > (spill.on ? 3.5 : THROW) && spill.start({ n: [k.nx, k.nz], by: [k.cx, k.cz], low: true })) return thrown(k.v); if (spill.on) { spill.p.x = p.x; spill.p.z = p.z; return; } /* on foot she cannot run through it either */ if (k) { bus('bump', k.v); jar.hit(.2 + k.v * .05, 0, bike.fwd()); } else if (v > 2) sound.thud(.35); bike.v *= .3; }
