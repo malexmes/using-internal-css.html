@@ -9,5 +9,6 @@ venv/
 .env*
 # only used when filming; large and rebuilt by tools
 *.mp4
-!public/landing/*.mp4
 *.wav
+# agent worktrees and settings
+.claude/

@@ -3,19 +3,16 @@ import { createHash } from 'node:crypto';
 import { appendFileSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { gzipSync } from 'node:zlib';
 import { zip } from './tools/zip.mjs';
-import { landing } from './tools/landing.mjs';
 import { bits, KX, KZ, gridLimit } from './src/data.js';
-import { COUNT } from './tools/count.mjs';
 // Where the shared London is (world/). A full wss:// address, or a path if the same server brings the game. Without it everybody rides alone.
 const WORLD = (process.env.WORLD_URL || '').trim(); if (WORLD && !/^(wss:\/\/[\w.:-]+)?\/[\w./-]*$/.test(WORLD)) throw new Error('WORLD_URL is neither a wss:// address nor a path: ' + WORLD);
 // The data folder changes as a unit when the source data, the packer or what it takes from src/data.js changes.
 const prints = d => readdirSync(d, { withFileTypes: true }).sort((a, b) => (a.name < b.name ? -1 : 1)).flatMap(e => e.isDirectory() ? prints(`${d}/${e.name}`) : e.name[0] === '.' ? [] : [`${d}/${e.name} ` + createHash('sha256').update(readFileSync(`${d}/${e.name}`)).digest('hex')]);
 const DATA = () => 'data-' + createHash('sha256').update([...prints('public/data'), readFileSync('tools/zip.mjs', 'utf8'), JSON.stringify([KX, KZ, gridLimit, Object.entries(bits).map(([k, T]) => [k, T.name])])].join('\n')).digest('hex').slice(0, 10);
 /** The game's code travels zipped as well, and the page opens it: a few lines in the page fetch it, ask for the map, and start the game. An import map gives the unzipped copy to the other parts that ask for it. If any of that fails, the plain file is used. */
-const START = (app, data) => `(async () => { ${WORLD ? `self.WORLD = '${WORLD}';` : ''} ${COUNT}
-  await self.RIDE;
+const START = (app, data) => `(async () => { ${WORLD ? `self.WORLD = '${WORLD}';` : ''}
   const at = self.APP = new URL('./assets/${app}.js', document.baseURI).href;
-  if (!self.DecompressionStream) { document.querySelector('.load p').textContent = 'This browser is too old for the ride. Please update it, or try another one.'; return; }
+  if (!self.DecompressionStream) { document.querySelector('.load p').textContent = 'This browser is too old for the game. Please update it, or try another one.'; return; }
   try {
     const code = fetch('./assets/${app}.z', { priority: 'high' });
     for (const n of ['ground', 'buildings', 'streets', 'layout']) document.head.append(Object.assign(document.createElement('link'), { rel: 'preload', as: 'fetch', crossOrigin: 'anonymous', href: './${data}/' + n + '.z' }));
@@ -35,7 +32,7 @@ function start(out, data) {
   writeFileSync(`${out}/assets/${app}.z`, gzipSync(js.replaceAll('import.meta.url', 'self.APP').replace(/import\(`\.\/([\w-]+\.js)`\)/g, 'import(new URL(`$1`,self.APP).href)'), { level: 9 }));
   for (const f of readdirSync(`${out}/assets`).filter(f => f.endsWith('.wasm'))) { const p = `${out}/assets/${f}`; writeFileSync(p.replace(/wasm$/, 'z'), gzipSync(readFileSync(p), { level: 9 })); rmSync(p); } // src/net.js opens it
   for (const f of readdirSync(`${out}/assets`).filter(f => /\.(js|css)$/.test(f) && f !== app + '.js')) writeFileSync(`${out}/assets/${f}.gz`, gzipSync(readFileSync(`${out}/assets/${f}`), { level: 9 })); // the rest of the code: world/server.mjs sends these copies to browsers that take them
-  writeFileSync(page, landing(h.replace(tag, ''), out, SITE).replace('</body>', () => `<script>${START(app, data)}</script>\n</body>`));
+  writeFileSync(page, h.replace(tag, '').replace('</head>', () => `${SITE ? `<link rel="canonical" href="${SITE}/">\n` : ''}</head>`).replace('</body>', () => `<script>${START(app, data)}</script>\n</body>`));
 }
 /** Vite lists the packages it finds in the code, with their licences. These come without a package.json of their own: a decoder that three.js brings along (people/crowd.js), and the typefaces. */
 const CARRIED = { 'meshoptimizer (meshopt_decoder.module.js in three)': 'node_modules/meshoptimizer/LICENSE.md', 'Cabin': 'src/fonts/cabin-licence.txt', 'Archivo Narrow': 'src/fonts/archivo-narrow-licence.txt' };

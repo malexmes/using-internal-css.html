@@ -43,6 +43,7 @@ export function ride(s) {
   if (foot) { const lift = Math.sin(clamp(foot, 0, 1) * Math.PI) * .05, f = sole('L', -.235, lift, -.03, .1, .05 * (1 - foot)); P.footL = mixAim(P.footL, { ...f, pole: V(-.25, 0, -1) }, foot); }
   if (bl) { const b = steered(V(-.158, 1.098, -.379), st), q = turn(SIDE.L.d, SIDE.L.n, V(.55, -.12, -.8), V(.25, -1, .1)); const g = { p: b.clone().add(V(-.075, .038, .085)), q, pole: V(-.6, -.8, .4), grip: { ...FIST, thumb: [lerp(-.2, .35, bl), .1, .2, 0], index: [.7, 1.0, .5, 0], middle: [.8, 1.05, .5, 0], ring: [.8, 1.1, .5, 0], little: [.8, 1.1, .5, 0] } }; P.handL = mixAim(P.handL, g, S(0, .7, bl)); }
   if (wave) P.handR = mixAim(P.handR, waving(t, P.hip, wave), S(0, 1, wave));
+  if (s.grab) { const m = s.grab > 0 ? 1 : -1, k = m > 0 ? 'R' : 'L'; P['hand' + k] = mixAim(P['hand' + k], { p: V(hip.x + m * .6, hip.y + .2, hip.z - .36), q: turn(SIDE[k].d, SIDE[k].n, V(m, -.05, -.35), V(0, -.25, -1)), pole: V(m * .5, -1, .3), grip: FLAT, lift: .04 }, S(0, 1, Math.abs(s.grab))); } // an arm out to one side, for whoever snatches (src/snatch/): grab is -1 left to 1 right
   if (s.at) lookTo(P, s.at, s.atK ?? 1, .5); return P;
 }
 /** The riding pose as she sees it herself. The game's eye sits over the saddle, not out over the bars, so her body keeps back under it: looking down she finds her coat, her knees going round and her shoes. foot: 0..1, stopped with the left one down */

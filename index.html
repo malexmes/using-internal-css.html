@@ -1,28 +1,33 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en-GB">
 <head>
 <meta charset="utf-8">
-<title>Boris Bikes: a free 3D cycling game set in London</title>
-<meta name="claude:search" content="A 3D cycling game set in central London on a Boris bike, the city’s red or blue hire bike. Dock and hire at 407 real docking stations, deliver jobs across town, photograph 3D models of London symbols such as red phone boxes, black cabs and landmarks for an album, read real wall plaques, find golden bells, and ride from Chelsea and South Kensington to Westminster, the Tower and Canary Wharf in four times of day or rain. Also: bike simulator, London street explorer.">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="description" content="Take a hire bike and ride through a 3D London in your browser, from Chelsea to Canary Wharf. Free, with real streets and 407 real docks. Nothing to install.">
-<meta name="theme-color" content="#c8102e">
+<title>London Phone Snatcher</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="A three-minute arcade game on a hire bike in a 3D London. Ride past people on their phones, take what you can carry and reach a fence before the police reach you. Free, in the browser, made for phones.">
+<meta name="author" content="Andrew Jude Rajanathan">
+<meta name="theme-color" content="#0d0f12">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Phone Snatcher">
 <meta property="og:type" content="website">
 <meta property="og:locale" content="en_GB">
-<meta property="og:title" content="Boris Bikes: a ride through London">
-<meta property="og:description" content="Take a hire bike and ride through a 3D London in your browser, from Chelsea to Canary Wharf.">
+<meta property="og:title" content="London Phone Snatcher">
+<meta property="og:description" content="Three minutes, one hire bike and a city that will not look up. An arcade game in a 3D London, in the browser.">
 <meta property="og:image" content="./share.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="A cyclist in a yellow jacket and a black cab on Tower Bridge at sunset">
+<meta property="og:image:alt" content="The title screen of London Phone Snatcher over a London street">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="./icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="./icon-180.png">
+<link rel="manifest" href="./manifest.webmanifest">
 <link rel="stylesheet" href="./src/style.css">
 </head>
 <body>
 <canvas id="view" tabindex="0"></canvas>
-<div id="ui"><div class="load keep"><h1>Boris Bikes<span>A ride through London</span></h1><p role="status">Unfolding the map</p><div class="bar"><i></i></div></div></div>
+<div id="ui"><div class="load keep"><h1>London Phone Snatcher<span>Mind your phone.</span></h1><p class="by">A game by Andrew Jude Rajanathan</p><p role="status">Unfolding the map</p><div class="bar"><i></i></div></div></div>
 <script type="module" src="./src/main.js"></script>
 </body>
 </html>

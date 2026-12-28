@@ -3,7 +3,7 @@ import { json, picture as image } from './net.js';
 import * as THREE from 'three';
 import { U } from './data.js';
 import { materials, contact } from './kit.js'; import { HERO } from './hero.js';
-import { STIR, texture, relief, buf, handSkin, OCCLUDE } from './hero/skin.js'; import { DROPS } from './hero/wet.js';
+import { STIR, DYE, texture, relief, buf, handSkin, OCCLUDE } from './hero/skin.js'; import { DROPS } from './hero/wet.js';
 const AT = [.3335, 1.0968, 0], attr = (a, n, norm = false) => new THREE.BufferAttribute(a, n, norm);
 /** Both hands, in the frame of the handlebars. Empty until load() */
 export const hands = () => { const m = new THREE.Mesh(new THREE.BufferGeometry(), materials().flesh); m.castShadow = m.receiveShadow = true; m.visible = true; return m; };
@@ -39,16 +39,16 @@ function sleeveGeo(f) {
 }
 /** The waxed cotton of the jacket, close to. The relief holds both poses, x y and x y. */
 function wool(map, normalMap, S) {
-  const m = new THREE.MeshStandardMaterial({ map, normalMap, roughness: .8 }); m.name = 'sleeve'; const cuff = new THREE.Color(HERO.cuff), uTurn = { value: S.turn }, uFold = { value: S.fold }; m.onBeforeCompile = s => { Object.assign(s.uniforms, { uTurn, uFold, uCuff: { value: cuff }, uStir: STIR.uStir, uFlap: STIR.uFlap, uWet: U.uWet });
+  const m = new THREE.MeshStandardMaterial({ map, normalMap, roughness: .8 }); m.name = 'sleeve'; const cuff = new THREE.Color(HERO.cuff), uTurn = { value: S.turn }, uFold = { value: S.fold }; m.onBeforeCompile = s => { Object.assign(s.uniforms, { uTurn, uFold, uCuff: { value: cuff }, uDye: DYE.uSleeve, uStir: STIR.uStir, uFlap: STIR.uFlap, uWet: U.uWet });
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float aH; attribute vec3 by; attribute vec2 what; uniform mat4 uTurn; uniform vec2 uFold; uniform float uStir, uFlap; varying float vWhat, vFold; varying vec3 vP;')
       .replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\nobjectNormal = normalize(mix(objectNormal, mat3(uTurn) * objectNormal, aH));')
       .replace('#include <begin_vertex>', `#include <begin_vertex>\nvWhat = what.x; vP = position; vFold = what.y > 0. ? uFold.y : uFold.x; transformed = mix(transformed, (uTurn * vec4(transformed, 1.)).xyz, aH) + by * vFold; if (what.x < 1.5) { float f = smoothstep(.03, .25, uv.y) * uStir, a = uv.y * 21. + what.y; transformed += objectNormal * f * .0032 * (sin(a * 1.9 - uFlap * 1.3 + uv.x * 9.) * (.6 + .4 * sin(uFlap * .21)) + .5 * sin(a * 4.3 - uFlap * 2.1 - uv.x * 14.)); }`); // at speed the wind runs up the sleeve
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vWhat, vFold; varying vec3 vP; uniform vec3 uCuff; uniform float uWet; float gOcc, gDrop = 0.; vec4 hN;\n' + DROPS)
-      .replace('#include <map_fragment>', `vec4 cl = texture2D(map, vMapUv); gOcc = cl.a; diffuseColor.rgb = cl.rgb; hN = texture2D(normalMap, vNormalMapUv); if (vWhat > 1.5) { vec2 k = fract(vMapUv); float fade = 1. - smoothstep(.2, .6, fwidth(vMapUv.x)); diffuseColor.rgb = uCuff * (1. + fade * (.55 * cos(k.x * 6.2832) - .3 * abs(abs(k.x - .5) * 1.2 - fract(k.y * 2.) + .2))); gOcc = mix(.3, 1., smoothstep(6.5, 3., vMapUv.y)); } else if (vWhat > .5) { diffuseColor.rgb = vec3(.012, .011, .012); gOcc = .25; }
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vWhat, vFold; varying vec3 vP; uniform vec3 uCuff; uniform vec4 uDye; uniform float uWet; float gOcc, gDrop = 0.; vec4 hN;\n' + DROPS)
+      .replace('#include <map_fragment>', `vec4 cl = texture2D(map, vMapUv); gOcc = cl.a; diffuseColor.rgb = mix(cl.rgb, uDye.rgb * cl.r * 1.455, uDye.a); /* dyed: the weave is read from the red of the mustard, which is .687 on average */ hN = texture2D(normalMap, vNormalMapUv); if (vWhat > 1.5) { vec2 k = fract(vMapUv); float fade = 1. - smoothstep(.2, .6, fwidth(vMapUv.x)); diffuseColor.rgb = mix(uCuff, uDye.rgb * .8, uDye.a) * (1. + fade * (.55 * cos(k.x * 6.2832) - .3 * abs(abs(k.x - .5) * 1.2 - fract(k.y * 2.) + .2))); gOcc = mix(.3, 1., smoothstep(6.5, 3., vMapUv.y)); } else if (vWhat > .5) { diffuseColor.rgb = vec3(.012, .011, .012); gOcc = .25; }
         diffuseColor.rgb = mix(diffuseColor.rgb, vec3(dot(diffuseColor.rgb, vec3(.3, .59, .11))), .06); { float e = 1. - abs(dot(normalize(vNormal), normalize(vViewPosition))); diffuseColor.rgb += (diffuseColor.rgb * .5 + .03) * e * e * e; } diffuseColor.rgb *= 1. - .38 * uWet;`)
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = vWhat > .5 ? .95 : mix(.8 - .12 * hN.x, .5, uWet * .8); if (uWet > .1 && vWhat < .5) { vec3 d = dropsOn(vec2(vMapUv.x * .33, vMapUv.y * .64) , uWet * .45); gDrop = d.z; hN -= vec4(d.xy, d.xy) * .16 * d.z; roughnessFactor = mix(roughnessFactor, .08, d.z); diffuseColor.rgb *= 1. + .12 * d.z; }')
       .replace('#include <normal_fragment_maps>', 'if (vWhat < .5) { vec2 t = mix(hN.xy, hN.zw, clamp(vFold, 0., 1.)) * 2. - 1.; t *= 1. + min(0., vFold) * .5; normal = normalize(tbn * vec3(t, sqrt(max(.02, 1. - dot(t, t))))); }')
-      .replace('#include <aomap_fragment>', OCCLUDE('gOcc')); }; m.customProgramCacheKey = () => 'sleeve2'; return m;
+      .replace('#include <aomap_fragment>', OCCLUDE('gOcc')); }; m.customProgramCacheKey = () => 'sleeve3'; return m;
 }
 /** The soft shade the rider and bike cast straight down. */
 export const shade = () => { const m = new THREE.Mesh(contact(.05, .72, .3, .55, .02), materials().clear); m.renderOrder = -1; return m; };

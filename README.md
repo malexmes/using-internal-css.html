@@ -1,65 +1,116 @@
-# Boris Bikes: a ride through London
+# London Phone Snatcher
 
-A 3D cycling game set in London, in the browser. Take a hire bike from one of 407 real docking stations and ride from Chelsea to Canary Wharf.
+A three-minute arcade game in a 3D London, played in the browser and made for phones. You ride a hire bike past people who are busy with their phones, take what you can carry and get it to a fence before the police get to you.
 
-- Real streets, buildings, trees, docks and plaques, with modelled landmarks
-- Deliveries, a photo album of London symbols, golden bells and a tour of startup offices
-- Other people riding the same streets, if you run the shared London
-- London's real hour, sunlight and weather, every time you open it: see [docs/LIVE.md](docs/LIVE.md)
-- East London, from Shoreditch to Canary Wharf, which loads as you ride towards it: see [docs/PIECES.md](docs/PIECES.md)
-- Today's real road closures, road works and queues, and the bikes really at each dock: see [docs/LIVE.md](docs/LIVE.md)
-- Morning, noon, golden hour and night, dry or in the rain
-- Pedal for real with a smart trainer, smart bike or power meter, see your heart rate, steer with Zwift Play and keep the ride as a .fit file: see [docs/DEVICES.md](docs/DEVICES.md)
+It is a work of fiction and a satire. Taking a phone from somebody's hand is a crime that hurts real people.
+
+## The game in one minute
+
+| You do | What happens |
+|---|---|
+| Ride within arm's reach of somebody holding a phone | A marker lights over them: green if their head is down, amber if they are looking |
+| Press Snatch | Green comes away clean. Amber may not come away at all |
+| Go faster and chain grabs | Each phone is worth more |
+| Reach a fence, the green beam, and roll in slowly | The bag turns into money. Nothing counts until then |
+| Get noticed | Heat rises. First a courier with a helmet camera turns up, shouts so that the street looks up and films you. Then the police come |
+| Let a police car stay close | The collar closes and the run ends. What you had already cashed in is yours |
+
+Cars keep to the road. A bike does not have to: parks, alleys and the wrong way down a one-way street all lose a pursuer.
 
 ## Run it
 
 ```bash
 npm install
+```
+
+```bash
 npm run dev
 ```
 
-Then open http://localhost:5199. `npm run build` writes the finished site to `dist/`.
+Then open http://localhost:5199. It needs Node 22.12 or newer. `npm run build` writes the finished site to `dist/`.
+
+On a phone the bike pedals by itself. Slide a thumb anywhere to steer and use the buttons on the right: Snatch, Boost, Brake and Hop. On a keyboard `W` pedals, `A` and `D` steer, `S` brakes, `Shift` boosts and `Space` or `E` snatches.
+
+Add `?ride` to the address for the plain city without the phone game: a free ride with docks, deliveries and sights. The title screen has the same under Free ride.
+
+## Build on it
+
+The whole game mode lives in `src/snatch/`. Nothing else needs to change for new rules, words, places or music.
+
+| File | What it holds | Change it to |
+|---|---|---|
+| `rules.js` | Every number: run length, reach, pay, heat, police, the courier, the fences | Tune the game. Start here |
+| `copy.js` | Every word the player reads, the handsets, the ranks, the patches, the fences and the riders | Rewrite the script, add a patch, a fence or a rider |
+| `marks.js` | Who in the crowd holds a phone, who is in reach, who saw it | Change what counts as a mark |
+| `heat.js` | The heat level, the police cars and the courier | Change who comes after you and when |
+| `drops.js` | The fences: green beams on the map | Change how cashing in looks |
+| `double.js` | Who you ride as: a figure from the crowd follows every movement of the city's own rider | Change how a stand-in is fitted to the bike |
+| `hud.js`, `snatch.css` | The display: title, figures, markers, touch controls, results | Restyle the game |
+| `music.js`, `sfx.js` | The soundtrack and effects, synthesised in the browser | Write your own tune as lists of notes |
+| `index.js` | The referee that ties these together | Add a new rule or game state |
+
+### Add a patch or a fence
+
+A patch is a place where a run starts. Add a line to `PATCHES` in `src/snatch/copy.js`: an id, a name, a line of description and `at: [latitude, longitude, heading in degrees]`. If it lies in a part of the map that loads on demand, name that piece too (see [docs/PIECES.md](docs/PIECES.md)).
+
+A fence is a line in `FENCES` in the same file: `[name, latitude, longitude]`. It is moved to the nearest street when a run starts.
+
+### Add a rider
+
+The title screen offers a man or a woman. The woman is the city's own sculpted rider. The man is a figure from the crowd who follows her skeleton, so pedalling, reaching, falling, running and remounting all work without further code. A rider is a line in `RIDERS` in `src/snatch/copy.js`: an id, a name, a `body` from `src/people/cast.js`, a set of colours (`pal`) and any colours of your own (`tone`). The first entry is what a new player gets.
+
+### Where the game touches the city
+
+The city under the game is an existing open-source project (see Provenance). The phone game joins it in a few marked places, so that changes to either side stay easy to merge:
+
+| File | What was added |
+|---|---|
+| `src/main.js` | Creates the game, shows its title in place of the opening flight, and calls it once a step (`drive`, `update`) and once a picture (`frame`, `backdrop`) |
+| `src/traffic.js` | A vehicle with `chase` set goes after the bike: `hunt()` finds the shortest way a car may drive, pursuers run the lights and the queue ahead of them is waved through |
+| `src/ui.js` | The dial map takes extra marks (`extra`) and can leave out docks and sights (`quiet`) |
+| `src/hero.js`, `src/hero/acts.js` | The rider reaches out to one side (`grab`) |
+| `src/hero/skin.js`, `src/rider.js` | The hands and sleeves seen from the saddle can be dyed (`DYE`), so that they match whoever rides |
+
+### The people in the game are invented
+
+The courier with the camera is a type, not a person: no real individual, account or catchphrase is used, and none should be added without that person's consent. The same goes for names on handsets and shop signs: no logos and no real brands on models.
 
 ## Put it online
 
-It is a static site: install with `npm ci`, build with `npm run build`, publish `dist/`. It needs Node 22.12 or newer. Set `SITE_URL` to the site's full address when building (such as `https://example.com`): shared links then show the preview picture, and search engines get the page's address, a sitemap and a robots file that names it. To count visits, run your own copy of [`counter/`](counter/README.md) and set `COUNT_URL` to its address (such as `https://counter.example.com/count`); without it nothing is counted.
+It is a static site: install with `npm ci`, build with `npm run build` and publish `dist/`. Set `SITE_URL` to the site's full address when building (such as `https://example.com`) so that shared links show the preview picture.
 
-Let browsers revalidate `index.html` on each visit. The files in `assets/` and the `data-*` folder have versioned paths and can be cached long term. Publish them before the new page. Keep the previous build available for open tabs and roll back by restoring its page. The `Dockerfile` carries one build only, so there open tabs need a reload after a new version.
+Let browsers revalidate `index.html` on each visit. The files in `assets/` and the `data-*` folder have versioned paths and can be cached long term. Publish them before the new page.
 
-To let people see each other ride, use the `Dockerfile` instead: it serves the site and the shared London from one small service. See [`world/`](world/README.md).
+The build zips the map, models and code because some hosts serve files as they are. The map packer (`tools/zip.mjs`) stores steps between neighbouring values and the game (`src/data.js`) restores the original bits. After adding something that loads at the start, run `node tools/first.mjs` with the dev server going: it refreshes the list of models and textures fetched while the town is built.
 
-The build zips the map, models and code because some hosts serve files as they are. The map packer (`tools/zip.mjs`) stores steps between neighbouring values. It uses integer grid steps for coordinates that convert back to the exact original float. The game (`src/data.js`) restores the original bits. The data folder changes as a unit when the data, the packer or its settings in `src/data.js` change. After adding something that loads at the start, run `node tools/first.mjs` with the dev server going: it refreshes the list of models and textures fetched while the town is built. `SITE=dist node tools/test.mjs keys` tests the built copy.
-
-The built site opens on a landing page (`landing/`, put in by `tools/landing.mjs`); the dev server starts the game at once. `?ride` in the address skips the page, and so does a friend's link. Its words are in `landing/words.mjs`, which also feeds search engines (structured data) and AI assistants (`llms.txt`), so change them there. `landing/map.json`, `route.json` (`tools/route.mjs`) and `parks.json` (`tools/parks.mjs`) hold its map. The riders are filmed in the game: `node tools/riders.mjs film` films them (`src/film/riders.js` says who, where and in which light; it needs ffmpeg and a graphics card), `node tools/riders.mjs pictures` cuts the portraits and posters, and `node tools/bus.mjs` photographs the bus.
-
-`W` pedals, `Shift` sprints, `A` and `D` steer, `S` brakes, `M` opens the map. The rest is under Keys in the menu.
+The `Dockerfile` serves the site and the shared London (`world/`, people seeing each other ride in the plain city) from one small service. The phone game itself is single-player.
 
 ## Test it
 
-The tests play the real game in headless Chrome.
-
 ```bash
-node tools/test.mjs docks 1/2
-node tools/test.mjs report
+npm run build && node tools/check-map.mjs && node tools/check-crowds.mjs && node tools/smoke.mjs
 ```
 
-Run `npm run build && node tools/check-map.mjs && node tools/check-crowds.mjs && node tools/smoke.mjs` for the game checks on every pull request. They compare every packed map section with the source data, check the bounds of moving and parked objects and start the built game through dock setup, checking for missing files and duplicate picture downloads. They need Chrome but no graphics card.
+These are the checks that run on every pull request. They compare every packed map section with the source data, check the bounds of moving and parked objects and start the built game, checking for missing files and duplicate picture downloads. They need Chrome or Chromium but no graphics card. Set `CHROME_BIN` to a browser's path if Chrome is not installed.
 
-Suites: docks, sights, startups, starts, jobs, bells, plaques, photos, models, traffic, hours, keys, buttons, panels, touch, saves, speed, lanes, falls, devices, spill, crashes, roads, fox. Large suites can be split in parts, such as `jobs 3/15`. The suites exit with an error for failed or empty runs and browser errors. The [test report](docs/TEST-REPORT.md) records a previous run.
+`node tools/test.mjs <suite>` plays the plain city in headless Chrome (it opens the game with `?ride`). Suites: docks, sights, startups, starts, jobs, bells, plaques, photos, models, traffic, hours, keys, buttons, panels, touch, saves, speed, lanes, falls, devices, spill, crashes, roads, fox. They need a real graphics card.
 
-To time the first ride, build the site and run `node tools/bench-load.mjs`. Each run opens a fresh Chrome profile at 1100 x 700 with 20 Mbps down and 35 ms latency. It reports milliseconds from navigation to Ready and the files requested from the data folder, including duplicates. Use `SITE=/path/to/other/dist` to test another build. Alternate builds on the same machine and compare medians.
+The phone game can be driven from the browser console for testing: `LDN.snatch` is the referee, `LDN.snatch.start('westend')` starts a run and `LDN.step(seconds)` advances the game's clock without drawing.
 
 ## Find your way around
 
 | Folder | What is there |
 |---|---|
-| `src/` | The game. `main.js` starts it; `models/` holds the London models |
-| `src/film/` | The launch film, shot inside the game (`node tools/film.mjs`) |
+| `src/snatch/` | London Phone Snatcher: the game mode |
+| `src/` | The city. `main.js` starts it; `models/` holds the London models |
 | `public/data/` | The packed map, pictures and scans |
 | `tools/` | Map building, tests and picture tools |
-| `world/` | The shared London, a small service. `src/together.js` is its part in the game |
-| `counter/` | The visitor counter, a separate small service. `tools/count.mjs` is its part in the page |
-| `docs/` | How each part works. Read [MEMORY.md](docs/MEMORY.md) before adding shapes |
+| `world/` | The shared London, a small service for the plain city |
+| `docs/` | How each part of the city works. Read [MEMORY.md](docs/MEMORY.md) before adding shapes |
+
+## Provenance
+
+The city, its people, its traffic and its bikes come from Boris Bikes, an open-source London cycling game published under the MIT licence. This repository began as a copy of that project at commit `ea67fe8`. Its landing page, hosting badge and visitor counter were removed. The phone game in `src/snatch/`, with its display, words, music and sound effects, was written for this project.
 
 ## Credits and licences
 
@@ -74,10 +125,10 @@ Map data, scans and textures come from many authors under open licences. Each is
 | Photographs of skies, surfaces and shop windows | CC0, from Poly Haven and ambientCG |
 | Recordings of people getting up, in `public/data/getups.json` | From the [CMU motion capture database](http://mocap.cs.cmu.edu): free to use, also in products that are sold, but the data itself may not be resold |
 | Typefaces in `src/fonts/`: Cabin and Archivo Narrow | SIL Open Font License 1.1, in the files beside them |
-| Everything else, the game's own code included | [MIT](LICENSE) |
+| Everything else, the code of the city and of the phone game included | [MIT](LICENSE) |
 
 The build carries three.js, Jolt Physics and meshoptimizer, all MIT. `npm run build` writes their notices, and those of the typefaces, to `dist/licences.txt`.
 
-Pull requests are welcome: see [CONTRIBUTING.md](CONTRIBUTING.md).
+Not affiliated with Transport for London, Santander, the Metropolitan Police, any council, any phone maker or any business whose name appears on a sign. Company names in the startup tour of the plain city belong to their owners, who are not connected with this project.
 
-Company names in the startup tour belong to their owners, who are not connected with this project.
+Pull requests are welcome: see [CONTRIBUTING.md](CONTRIBUTING.md).

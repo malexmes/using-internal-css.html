@@ -53,14 +53,13 @@ jobs:
       - run: npm ci
       - run: node test.mjs
   images:
-    name: Build the images and start the game's
+    name: Build the image and start the game
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v5
         with:
           persist-credentials: false
-      - run: docker build -t counter counter
       - run: docker build -t game .
       # As a host does it: start, ask whether it is well, fetch the page, stop. It has to end by itself (0), not be killed after 10 s (137).
       - run: |
@@ -70,31 +69,3 @@ jobs:
           docker stop game
           docker logs game
           test "$(docker inspect game --format '{{.State.ExitCode}}')" = 0
-  counter:
-    name: Test the visitor counter
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    services:
-      postgres:
-        image: postgres:16-alpine
-        env:
-          POSTGRES_HOST_AUTH_METHOD: trust # a throwaway database that only this job can reach
-          POSTGRES_DB: counter
-        ports: ['5432:5432']
-        options: --health-cmd "pg_isready -U postgres" --health-interval 2s --health-timeout 5s --health-retries 15
-    defaults:
-      run:
-        working-directory: counter
-    steps:
-      - uses: actions/checkout@v5
-        with:
-          persist-credentials: false
-      - uses: actions/setup-node@v5
-        with:
-          node-version-file: .nvmrc
-          cache: npm
-          cache-dependency-path: counter/package-lock.json
-      - run: npm ci
-      - run: node test.mjs
-        env:
-          DATABASE_URL: postgres://postgres@localhost:5432/counter

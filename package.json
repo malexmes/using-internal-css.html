@@ -1,5 +1,15 @@
 {
-  "name": "london-bike",
+  "name": "london-phone-snatcher",
+  "description": "London Phone Snatcher: a three-minute arcade game on a hire bike in a 3D London, in the browser and made for phones.",
+  "author": "Andrew Jude Rajanathan",
+  "homepage": "https://github.com/malexmes/london-phone-snatcher#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/malexmes/london-phone-snatcher.git"
+  },
+  "bugs": {
+    "url": "https://github.com/malexmes/london-phone-snatcher/issues"
+  },
   "private": true,
   "license": "MIT",
   "version": "0.1.0",

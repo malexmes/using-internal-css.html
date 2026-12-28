@@ -30,5 +30,5 @@ export class Record {
   finish() { try { localStorage.removeItem(NOW); } catch {} if (this.points.length > 1) { this.last = this.points; this.put(LAST, this.last); } this.take([]); }
   fit(points) { return encodeFit(points.map(([time, x, z, distance, speed, power, cadence, heart]) => { const [lat, lon] = place(x, z); return { time, lat, lon, distance, speed, power, cadence, heart }; })); }
   /** Hands the file to the browser, as a download. */
-  download(points) { const d = new Date(points[0][0] * 1000), two = n => String(n).padStart(2, '0'), a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([this.fit(points)], { type: 'application/octet-stream' })); a.download = `boris-bikes-${[d.getFullYear(), d.getMonth() + 1, d.getDate(), d.getHours(), d.getMinutes()].map(two).join('-')}.fit`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 10000); }
+  download(points) { const d = new Date(points[0][0] * 1000), two = n => String(n).padStart(2, '0'), a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([this.fit(points)], { type: 'application/octet-stream' })); a.download = `london-ride-${[d.getFullYear(), d.getMonth() + 1, d.getDate(), d.getHours(), d.getMinutes()].map(two).join('-')}.fit`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 10000); }
 }

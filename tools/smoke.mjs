@@ -13,7 +13,7 @@ g.p.on('response', r => {
     pictures.add(name);
   }
 });
-await g.p.goto(here + 'index.html?ride', { waitUntil: 'domcontentloaded' });
+await g.p.goto(here + 'index.html', { waitUntil: 'domcontentloaded' }); // the game itself; index.html?ride is the plain city beneath it
 const bad = () => [...lost, ...g.errors.filter(e => e.startsWith('page:'))];
 while (Date.now() - t0 < most && !ok && !bad().length) {
   const now = await g.p.evaluate(() => ({ ride: !!window.LDN, err: document.querySelector('.err')?.textContent, text: document.querySelector('.load p')?.textContent })).catch(() => ({}));

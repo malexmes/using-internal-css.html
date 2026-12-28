@@ -33,10 +33,11 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 .hint:has(.tap) { pointer-events: auto; cursor: pointer }
 .touch .hint .tap { display: none }
 .hint kbd, .keys kbd { font: 700 14px/1 Cabin, sans-serif; display: inline-block; min-width: 26px; text-align: center; background: var(--paper); color: var(--ink); border-radius: 5px; padding: 6px 7px; margin: 0 2px }
-.load { position: absolute; inset: 0; background: var(--red); display: grid; place-content: center; text-align: center; padding: 24px }
-.load h1 { font: 700 clamp(38px, 7vw, 74px)/.98 'Archivo Narrow', 'Arial Narrow', sans-serif; margin: 0; background: var(--paper); color: #101010; border: 4px solid #101010; outline: 6px solid var(--paper); padding: .28em .45em .24em; text-transform: uppercase; text-align: left }
-.load h1 span { display: block; color: var(--red); font-size: .46em; margin-top: .16em }
-.load p { margin: 30px 0 0; font-weight: 600 } .bar { height: 6px; background: #0003; margin-top: 12px } .bar i { display: block; height: 100%; width: 0; background: var(--paper) }
+.load { position: absolute; inset: 0; background: #0d0f12; display: grid; place-content: center; padding: 28px }
+.load h1 { font: 700 clamp(46px, 13vw, 96px)/.9 'Archivo Narrow', 'Arial Narrow', sans-serif; margin: 0; text-transform: uppercase; letter-spacing: -.012em; max-width: 8.2ch }
+.load h1 span { display: block; color: #b9ff3b; font: 600 .26em/1.1 Cabin, sans-serif; letter-spacing: 0; text-transform: none; margin-top: .9em }
+.load p { margin: 34px 0 0; font-weight: 600 }
+.load p.by { margin: 14px 0 -14px; font-size: 13px; letter-spacing: .05em; text-transform: uppercase; opacity: .85 } .bar { height: 6px; border-radius: 3px; overflow: hidden; background: #fff3; margin-top: 12px } .bar i { display: block; height: 100%; width: 0; background: #b9ff3b }
 .map > button { position: absolute; left: 0; top: 0; pointer-events: auto; white-space: nowrap; color: #101010; background: var(--paper); font: 700 15px/1 'Archivo Narrow', sans-serif; text-transform: uppercase; padding: 8px 9px 7px; border: 1.5px solid #101010; box-shadow: 0 2px 8px #0006; will-change: transform }
 .map > button:hover, .map > button:focus-visible { background: var(--red); color: #fff; z-index: 3 }
 .map > button.dock { width: 13px; height: 13px; padding: 0; border-radius: 50%; background: var(--red); border: 2px solid #fff }
@@ -86,15 +87,8 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 @media (max-width: 640px) { .trip { right: 16px } .receipt { right: 50%; transform: translateX(50%); top: auto; bottom: 14px; padding: 14px 16px 16px } .receipt h2 { font-size: 20px } .receipt li { padding: 3px 0 } .goal { width: calc(100vw - 24px) } .goal b { font-size: 17px } .album { grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)) } .finder > i { inset: 9vh 4vw 21vh } }
 @media (max-height: 560px) { .pads { flex-direction: row; bottom: 84px } .pads button { width: 52px; height: 52px } }
 @media (prefers-reduced-motion: reduce) { .flash.go { animation-duration: .01s } }
-/* the host's badge: bottom middle while loading, then the free top left corner */
-.host { position: absolute; left: 20px; top: 20px; display: flex; align-items: center; gap: 9px; height: 44px; padding: 0 17px 1px 13px; border-radius: 22px; background: #fff; color: #101010; font-size: 15px; font-weight: 500; white-space: nowrap; text-decoration: none; box-shadow: 0 2px 10px #0004; pointer-events: auto } .host:hover b { text-decoration: underline } .host svg { width: 30px; height: 23px; flex: none } .host i { font-style: normal } .host b { font-weight: 600 }
-#ui:has(.load:not(.off)) .host { left: 50%; top: auto; bottom: 28px; transform: translateX(-50%) }
-@media (max-width: 1000px) { .host span { line-height: 1.15 } .host i { display: block; font-size: 11px } .host b { font-size: 14px } }
-@media (max-width: 640px) { .host { left: 12px; top: 12px; gap: 7px; padding: 0 11px 1px 9px } .host svg { width: 25px; height: 19px } #ui:not(:has(.load:not(.off))) .host i { display: none } #ui:not(:has(.load:not(.off))) .host b { font-size: 12px; white-space: normal; display: block; width: min-content } }
-#ui:has(.finder:not(.off)) .host { opacity: 0; visibility: hidden }
 @media (max-width: 1000px) { .goal { top: 74px } #ui:has(.goal:not(.off)) .toast { top: 146px } }
 @media (max-width: 640px) { .top { gap: 6px } .top button { padding-left: 13px; padding-right: 13px } .plate { max-width: 43vw; padding-left: 9px; padding-right: 9px } .plate b { font-size: 15px } .speed { font-size: 34px } .speed small { font-size: 14px; margin-left: 3px } .trip { font-size: 14px; bottom: 54px } }
-@media (max-width: 350px) { #ui:not(:has(.load:not(.off))) .host span { display: none } }
 /* the rider's devices, and the figures along the top while one is connected */
 .devs { list-style: none; margin: 0; padding: 0 } .devs li { display: flex; align-items: center; gap: 12px; padding: 8px 0; border-bottom: 1px solid #d8d3c4 } .devs li:last-child { margin-bottom: 14px } .devs div { flex: 1 } .devs b, .devs span { display: block } .devs span { font-size: 14px; color: #55524a } .devs button { height: 44px; padding: 0 17px; border-radius: 22px; background: #e2ded2; font-weight: 600 } .devs button:hover { background: #d5cfbf }
 .row button:disabled { opacity: .5; cursor: default } .row small { font-size: 14px; color: #55524a } .card h3:first-of-type { margin-top: 6px }

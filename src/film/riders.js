@@ -1,4 +1,4 @@
-// The films on the landing page: one rider after another, each in their own part of London, all framed alike, so that a passing bus can hide the change from one to the next. Made by tools/riders.mjs.
+// Short portrait films: one rider after another, each in their own part of London, all framed alike, so that a passing bus can hide the change from one to the next. Shot through src/film.js.
 // who: { who: an id from src/people/cast.js, pal: colours }; without it Rosie rides. The camera runs ahead on the kerb side and looks back, so the rider is on the right and looks towards the words on the left.
 /** A road through two or more points; o metres to the rider's right of its middle. */
 const road = (P, o) => P.map((p, i) => { const a = P[Math.max(0, i - 1)], b = P[Math.min(P.length - 1, i + 1)], l = Math.hypot(b[0] - a[0], b[1] - a[1]); return [p[0] - (b[1] - a[1]) / l * o, p[1] + (b[0] - a[0]) / l * o]; });
