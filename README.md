@@ -2,6 +2,8 @@
 
 **A game by Andrew Jude Rajanathan.**
 
+**Play it now: https://malexmes.github.io/using-internal-css.html/**
+
 A three-minute arcade game in a 3D London, played in the browser and made for phones. You ride a hire bike past people who are busy with their phones, take what you can carry and get it to a fence before the police get to you.
 
 It is a work of fiction and a satire. Taking a phone from somebody's hand is a crime that hurts real people.
@@ -11,8 +13,8 @@ It is a work of fiction and a satire. Taking a phone from somebody's hand is a c
 | | |
 |---|---|
 | Made by | Andrew Jude Rajanathan. This version is his own: the phone game, its rules, display, words, music and sound were made for it |
-| Built on | [Boris Bikes](https://github.com/terminum-labs/boris-bikes) by Terminum Labs and its contributors, which gives the city, its people, its traffic and its bikes |
-| Inspired by | [Boris Snatches](https://boris-snatches.pages.dev/), another game built on Boris Bikes. None of its code, pictures, words or music is used here |
+| Built on | [Boris Bikes](https://github.com/terminum-labs/boris-bikes) by [altantutar](https://github.com/altantutar), Terminum Labs and their contributors, which gives the city, its people, its traffic and its bikes |
+| Inspired by | [Boris Snatches](https://boris-snatches.pages.dev/) by [kreb](https://x.com/kreb_ai), another game built on Boris Bikes ([its source](https://github.com/k-r-e-b/uk-phone-snatcher)). None of its code, pictures, words or music is used here |
 | Licence | [MIT](LICENSE), the same licence as Boris Bikes. Fork it, change it and publish your own |
 | Plays on | Any recent phone or computer browser. No install, no account, nothing to pay |
 | A run | Three minutes, one player |
@@ -165,11 +167,13 @@ London Phone Snatcher is Andrew Jude Rajanathan's own game. It stands on other p
 | Part | Whose it is | Licence |
 |---|---|---|
 | The phone game: `src/snatch/`, its rules, display, words, music, sound and the choice of rider | Andrew Jude Rajanathan | MIT |
-| The city: streets, buildings, people, traffic, bikes, weather and the engine that draws them | [Boris Bikes](https://github.com/terminum-labs/boris-bikes) by Terminum Labs and its contributors, as it stood at commit `ea67fe8` | MIT |
-| The idea of snatching phones on these streets | Inspired by [Boris Snatches](https://boris-snatches.pages.dev/). Nothing from it is used | Not applicable |
+| The city: streets, buildings, people, traffic, bikes, weather and the engine that draws them | [Boris Bikes](https://github.com/terminum-labs/boris-bikes) by [altantutar](https://github.com/altantutar), Terminum Labs and their contributors, as it stood at commit `ea67fe8` | MIT |
+| The idea of snatching phones on these streets | Inspired by [Boris Snatches](https://boris-snatches.pages.dev/) by [kreb](https://x.com/kreb_ai). Nothing from it is used | Not applicable |
 | Map data, scanned models, photographs, motion capture and typefaces | Their authors, listed under Credits and licences below | ODbL, CC BY 4.0, CC0 and OFL |
 
 The first commit of this repository is Boris Bikes exactly as it was published. Everything after it is this project. The original's landing page, hosting badge and visitor counter were removed. Its MIT notice stays in [LICENSE](LICENSE) beside this project's own, as the licence asks.
+
+Thank you to the makers of Boris Bikes for an open London to build on, and to kreb for the idea that started this.
 
 ## Feedback
 
