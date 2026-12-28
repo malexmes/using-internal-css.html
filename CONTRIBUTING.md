@@ -1,6 +1,12 @@
 # Taking part
 
-Pull requests are welcome.
+London Phone Snatcher is a game by Andrew Jude Rajanathan, built on Boris Bikes. Pull requests are welcome, and so is plain feedback.
+
+## Feedback without code
+
+[Open the feedback form](../../issues/new/choose): what was fun, what felt unfair, what broke and what you played on. There are forms for bugs and for ideas too.
+
+## Changing the game
 
 1. `npm install`, then `npm run dev`. See the [README](README.md) for how to find your way around. The phone game is in `src/snatch/`; `docs/` says how each part of the city works.
 2. Before you open a pull request, run the game checks in the [README](README.md) (they need Chrome or Chromium, but no graphics card) and `npm test` in `world/` if you touched it.

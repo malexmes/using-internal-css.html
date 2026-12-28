@@ -1,0 +1,23 @@
+name: An idea
+description: A new patch, handset, rule, character or anything else for the game.
+title: "Idea: "
+labels: ["idea"]
+body:
+  - type: textarea
+    id: idea
+    attributes:
+      label: What is the idea?
+    validations:
+      required: true
+  - type: textarea
+    id: why
+    attributes:
+      label: Why would it make the game better?
+    validations:
+      required: false
+  - type: checkboxes
+    id: build
+    attributes:
+      label: Would you like to build it?
+      options:
+        - label: Yes, I may open a pull request. The README says where everything lives.

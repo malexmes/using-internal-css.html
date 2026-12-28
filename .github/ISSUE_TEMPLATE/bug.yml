@@ -1,0 +1,33 @@
+name: Something broke
+description: The game froze, looked wrong or did something it should not.
+title: "Bug: "
+labels: ["bug"]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: And what you expected instead. A screenshot helps.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: How can it be made to happen again?
+      description: Where you started, what you were doing, how far into the run.
+    validations:
+      required: false
+  - type: input
+    id: device
+    attributes:
+      label: Device and browser
+      description: For example "Pixel 8, Chrome" or "MacBook Air, Safari 18".
+    validations:
+      required: true
+  - type: dropdown
+    id: graphics
+    attributes:
+      label: Graphics setting on the title screen
+      options: ["Auto", "Low", "Medium", "High", "Not sure"]
+    validations:
+      required: false

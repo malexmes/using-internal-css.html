@@ -1,8 +1,25 @@
 # London Phone Snatcher
 
+**A game by Andrew Jude Rajanathan.**
+
 A three-minute arcade game in a 3D London, played in the browser and made for phones. You ride a hire bike past people who are busy with their phones, take what you can carry and get it to a fence before the police get to you.
 
 It is a work of fiction and a satire. Taking a phone from somebody's hand is a crime that hurts real people.
+
+## Key details
+
+| | |
+|---|---|
+| Made by | Andrew Jude Rajanathan. This version is his own: the phone game, its rules, display, words, music and sound were made for it |
+| Built on | [Boris Bikes](https://github.com/terminum-labs/boris-bikes) by Terminum Labs and its contributors, which gives the city, its people, its traffic and its bikes |
+| Inspired by | [Boris Snatches](https://boris-snatches.pages.dev/), another game built on Boris Bikes. None of its code, pictures, words or music is used here |
+| Licence | [MIT](LICENSE), the same licence as Boris Bikes. Fork it, change it and publish your own |
+| Plays on | Any recent phone or computer browser. No install, no account, nothing to pay |
+| A run | Three minutes, one player |
+| Where | Central London: the West End and the South Bank to start from, with more of the map as you ride |
+| Made with | JavaScript, [three.js](https://threejs.org), Jolt Physics and Vite. No server is needed to host it |
+| Feedback | [Say what you think](../../issues/new/choose): what was fun, what was unfair, what broke |
+| Status | Playable. Tested in an emulated phone browser. Reports from real phones are welcome |
 
 ## The game in one minute
 
@@ -77,7 +94,9 @@ The courier with the camera is a type, not a person: no real individual, account
 
 ## Put it online
 
-It is a static site: install with `npm ci`, build with `npm run build` and publish `dist/`. Set `SITE_URL` to the site's full address when building (such as `https://example.com`) so that shared links show the preview picture.
+This repository publishes itself. The workflow in `.github/workflows/pages.yml` builds the game and puts it on GitHub Pages after every change to `main`. Switch it on once, under Settings, Pages, Source: GitHub Actions. The game then lives at `https://<account>.github.io/<repository>/`, and a fork gets a link of its own the same way.
+
+Anywhere else, it is a static site: install with `npm ci`, build with `npm run build` and publish `dist/`. Set `SITE_URL` to the site's full address when building (such as `https://example.com`) so that shared links show the preview picture.
 
 Let browsers revalidate `index.html` on each visit. The files in `assets/` and the `data-*` folder have versioned paths and can be cached long term. Publish them before the new page.
 
@@ -108,9 +127,31 @@ The phone game can be driven from the browser console for testing: `LDN.snatch` 
 | `world/` | The shared London, a small service for the plain city |
 | `docs/` | How each part of the city works. Read [MEMORY.md](docs/MEMORY.md) before adding shapes |
 
-## Provenance
+## Who made what
 
-The city, its people, its traffic and its bikes come from Boris Bikes, an open-source London cycling game published under the MIT licence. This repository began as a copy of that project at commit `ea67fe8`. Its landing page, hosting badge and visitor counter were removed. The phone game in `src/snatch/`, with its display, words, music and sound effects, was written for this project.
+London Phone Snatcher is Andrew Jude Rajanathan's own game. It stands on other people's work, and that work is credited here and in the game under Credits.
+
+| Part | Whose it is | Licence |
+|---|---|---|
+| The phone game: `src/snatch/`, its rules, display, words, music, sound and the choice of rider | Andrew Jude Rajanathan | MIT |
+| The city: streets, buildings, people, traffic, bikes, weather and the engine that draws them | [Boris Bikes](https://github.com/terminum-labs/boris-bikes) by Terminum Labs and its contributors, as it stood at commit `ea67fe8` | MIT |
+| The idea of snatching phones on these streets | Inspired by [Boris Snatches](https://boris-snatches.pages.dev/). Nothing from it is used | Not applicable |
+| Map data, scanned models, photographs, motion capture and typefaces | Their authors, listed under Credits and licences below | ODbL, CC BY 4.0, CC0 and OFL |
+
+The first commit of this repository is Boris Bikes exactly as it was published. Everything after it is this project. The original's landing page, hosting badge and visitor counter were removed. Its MIT notice stays in [LICENSE](LICENSE) beside this project's own, as the licence asks.
+
+## Feedback
+
+Played it? [Open the feedback form](../../issues/new/choose). Say what was fun, what felt unfair, what broke and what you played on. Ideas for new patches, handsets and rules are welcome too.
+
+## Make it your own
+
+The MIT licence lets you copy, change and publish this, for free or for money, as long as the notices in [LICENSE](LICENSE) stay with it.
+
+1. Press **Fork** at the top of this page.
+2. Change the game in `src/snatch/`. The table under Build on it says what each file holds.
+3. Put your own name in `MAKER` and your own address in `REPO`, both in `src/snatch/copy.js`, and add your copyright line to `LICENSE` above the others.
+4. Keep the credits for Boris Bikes and for the map data, models and typefaces.
 
 ## Credits and licences
 
