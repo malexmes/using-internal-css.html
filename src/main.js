@@ -36,6 +36,7 @@ import { Snatch } from './snatch/index.js';
 import { PATCHES } from './snatch/copy.js';
 import { PIECES } from './pieces.js';
 import { region, SMALL, SIZES } from './region.js';
+import { Flight, lastFlight } from './flight.js'; let flight = null;
 
 const canvas = document.getElementById('view'), root = document.getElementById('ui');
 const Q = { low: { dpr: .8, ms: 0, ao: false, sh: 2048, cars: .6, far: 900 }, medium: { dpr: 1, ms: 4, ao: true, sh: 3072, cars: .85, far: 1300 }, high: { dpr: 1.5, ms: 4, ao: true, sh: 4096, cars: 1, far: 2000 } };
@@ -80,7 +81,7 @@ function quality(k) {
   // Keep multisampling through Auto steps and resizes. Wet roads read the
   // previous resolved frame while the new one is drawn into the samples.
   finish.resize(Math.max(2, Math.round(w * d)), Math.max(2, Math.round(h * d)), auto ? 2 : q.ms);
-  const s = sky.sun.shadow, sh = phone ? Math.min(2048, q.sh) : q.sh;
+  const s = sky.sun.shadow, sh = phone ? Math.min(1536, q.sh) : q.sh;
   if (s.mapSize.x !== sh || !s.map) {
     s.mapSize.set(sh, sh);
     s.map?.depthTexture?.dispose();
@@ -128,11 +129,11 @@ canvas.addEventListener('wheel', e => { e.preventDefault(); if (mode === 'aloft'
 
 let lost = false; // the graphics card was taken away while the game was in front: see the phone's mark in boot()
 async function boot() {
-  canvas.addEventListener('webglcontextlost', () => { if (!document.hidden) { lost = true; location.reload(); } else addEventListener('visibilitychange', () => location.reload(), { once: true }); }); // the shapes live only on the graphics card: if it is taken away, start afresh. What was found is saved
+  canvas.addEventListener('webglcontextlost', () => { if (!document.hidden) { lost = true; flight?.drop(); location.reload(); } else addEventListener('visibilitychange', () => location.reload(), { once: true }); }); // the shapes live only on the graphics card: if it is taken away, start afresh. What was found is saved
   ui = new UI(root, A); together = new Together(ui, sound); if (window.MARK) { const f = ui.progress.bind(ui); let l; ui.progress = (k, n) => { f(k, n); if (n !== l || !n) MARK((l = n) + ' ' + k.toFixed(2)); }; } renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' }); renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap; renderer.autoClear = false; renderer.info.autoReset = false; renderer.debug.checkShaderErrors = !import.meta.env?.PROD; // asking every program for its errors makes the graphics card finish it first
   scene = new THREE.Scene(); camera = new THREE.PerspectiveCamera(66, innerWidth / innerHeight, .08, 9000); finish = new Finish(renderer); let got = 0; const total = 21830869, on = n => { got += n; ui.progress(Math.min(.6, got / total * .6), 'Unfolding the map'); };
   if (SMALL) { // a phone builds the part of London round the patch it is going to ride in, and no more (src/region.js)
-    let want = new URLSearchParams(location.search).get('at'), tight = /[?&]tight\b/.test(location.search), tries = 0, stops = [], at = ''; try { want ||= JSON.parse(localStorage.getItem('london-phone-snatcher'))?.patch; const b = JSON.parse(localStorage.getItem('lps-boot') || 'null'); if (b && Date.now() - b.t < 600000) { tries = b.n; stops = b.card ? b.stops || [] : [...(b.stops || []), (b.bare ? 'small build: ' : '') + (b.at || 'the very start')].slice(-3); } } catch {}
+    let want = new URLSearchParams(location.search).get('at'), tight = /[?&]tight\b/.test(location.search), tries = 0, stops = [], at = ''; try { want ||= JSON.parse(localStorage.getItem('london-phone-snatcher'))?.patch; const b = JSON.parse(localStorage.getItem('lps-boot') || 'null'); if (b && Date.now() - b.t < 600000) { tries = /ride|title/.test(b.at || '') ? 1 : b.n; /* it loaded, and stopped later: go smaller, and do not give up */ stops = b.card ? b.stops || [] : [...(b.stops || []), (b.bare ? 'small build: ' : '') + (b.at || 'the very start')].slice(-3); } } catch {}
     // A page that the phone closed for want of memory never says goodbye, so its mark is still there: the next try builds a smaller part, and after two failures the page says so and waits to be asked.
     const mark = n => { try { n ? localStorage.setItem('lps-boot', JSON.stringify({ n, t: Date.now(), at, stops, bare: !!self.LPS_BARE })) : localStorage.removeItem('lps-boot'); } catch {} }; if (tries >= 2) { const e = new Error('memory'); e.stops = stops; try { localStorage.setItem('lps-boot', JSON.stringify({ n: 1, t: Date.now(), stops: stops.slice(-1), card: 1 })); } catch {} throw e; }
     tight ||= tries >= 1; self.LPS_BARE = tight; mark(tries + 1); { const f = ui.progress.bind(ui); ui.progress = (k, n) => { f(k, n); sendPictures(renderer); if (n && n !== at) { at = n; mark(tries + 1); } }; self.LPS_AT = n => { at = n; mark(tries + 1); }; } /* each step is written down as it starts, so a page the phone closes can say where */ addEventListener('pagehide', () => { if (!lost) mark(0); }); addEventListener('visibilitychange', () => { if (document.hidden && !lost) mark(0); }); /* put away while it was working: if the phone drops the page in the background, that was not a failed load */
@@ -182,7 +183,7 @@ async function boot() {
   pieces = new Pieces({ renderer, scene, camera, ground, cities, streets, sky, horizon, T, signs, bp, world, props, traffic, ui, real, sound, plaques: () => plaques, map: (S, gp) => { roads.add(roadMap(S)); ui.water.addPath(waterPath(gp)); } });
   window.LDN = { snatch, region, real, pieces, cities, now, spill, jar, together, warm: allWarm, waiting, get plaques() { return plaques; }, sound, light: lightState, get clock() { return clock; }, set clock(v) { clock = v; }, Props, world, life, game, act, set fly(v) { fly = v; }, get dock() { return dock; }, step: advance, see, hold(v) { frozen = v; }, frame() { render(0, 0); }, A, bike, fox, sky, streets, props, traffic, city, ui, camera, scene, renderer, finish, I, K, ground, get mode() { return mode; }, go(lat, lon, yaw) { const [a, b] = project(lat, lon); A.land(a, b, yaw); fly = null; ui.riding(true); }, shot(lat, lon, y, yaw, pitch = 0, fov = 60) { const [a, b] = project(lat, lon); mode = 'still'; camera.position.set(a, y, b); camera.rotation.set(pitch, -yaw * Math.PI / 180, 0, 'YXZ'); camera.fov = fov; camera.updateProjectionMatrix(); }, ride() { mode = 'ride'; } };
   if (region.on && snatch) { const P = PATCHES.find(p => p.id === region.id); if (P?.piece) { ui.progress(.99, 'Unfolding ' + P.name); const [x, z] = project(P.at[0], P.at[1]); try { await A.land(x, z, P.at[2]); } catch (e) { console.warn(e); } fly = null; } }
-  ui.progress(1, 'Ready'); prev = performance.now(); if (snatch) { snatch.title(); self.LPS_AT?.('the title screen'); if (region.on) { let go = null; try { go = sessionStorage.getItem('lps-go'); sessionStorage.removeItem('lps-go'); } catch {} if (go === region.id) setTimeout(() => snatch.state === 'title' && snatch.start(go), 500); } tick(prev); requestAnimationFrame(() => ui.ready()); warmed(); if (/[?&]film/.test(location.search)) (await import('./film.js')).start(window.LDN); return; }
+  ui.progress(1, 'Ready'); prev = performance.now(); if (snatch) { snatch.title(); if (SMALL) { flight = new Flight(() => ({ on: snatch.on && snatch.state !== 'title', doing: spill?.on ? 'falling off' : snatch.state, patch: region.id, quality: ['low', 'medium', 'high'][finish.level], taken: snatch.taken || 0, small: !!self.LPS_BARE })); lastFlight(root); } self.LPS_AT?.('the title screen'); if (region.on) { let go = null; try { go = sessionStorage.getItem('lps-go'); sessionStorage.removeItem('lps-go'); } catch {} if (go === region.id) setTimeout(() => snatch.state === 'title' && snatch.start(go), 500); } tick(prev); requestAnimationFrame(() => ui.ready()); warmed(); if (/[?&]film/.test(location.search)) (await import('./film.js')).start(window.LDN); return; }
   mode = 'ride'; fly = intro(); tick(prev); requestAnimationFrame(() => ui.ready()); setTimeout(greet, 7000); warmed(); if (fox.saved.unlocked) allWarm.then(() => fox.load()); setTimeout(() => { ui.riding(mode === 'ride'); ui.hint(root.classList.contains('touch') ? 'Hold anywhere to pedal. Slide to steer.' : '<kbd>W</kbd> to pedal, <kbd>Shift</kbd> to sprint, <kbd>A</kbd> <kbd>D</kbd> to steer, <kbd>S</kbd> to brake, <kbd>M</kbd> for the map', 12000); }, 6200);
   if (/[?&]film/.test(location.search)) (await import('./film.js')).start(window.LDN);
 }
@@ -284,7 +285,7 @@ function render(raw, dt) {
   jar.draw(camera, () => finish.render(scene, camera, sky.exposure * (horizon?.lift || 1)));
   if (want) { want = false; ui.snapped(game.snap(camera, canvas)); }
   // step down if this machine cannot keep up
-  if (mode === 'ride' && !document.hidden) { frames++; const d = auto ? pace.frame(raw * 1000, finish.level, !waiting.size && !world.busy) : 0; if (d) quality(['low', 'medium', 'high'][finish.level + d]); }
+  flight?.frame(); if (mode === 'ride' && !document.hidden) { frames++; const d = auto ? pace.frame(raw * 1000, finish.level, !waiting.size && !world.busy) : 0; if (d) quality(['low', 'medium', 'high'][finish.level + d]); }
 }
 function see() {
   const p = bike.pos; for (const s of SIGHTS) if (!ui.saved.found.includes(s[0])) { const [x, z] = project(s[1], s[2]); if (Math.hypot(x - p.x, z - p.z) < s[3]) { ui.saved.found.push(s[0]); ui.save(); game.unlocks(); ui.marks(); sound.found(); if (s[0] === 'Elizabeth Tower') setTimeout(() => sound.chime(), 700); ui.toast(s[0], s[4], `${ui.saved.found.length} of ${SIGHTS.length} sights`); break; } }

@@ -3,7 +3,7 @@
 // kind 0 is a leaf card, 1 to 6 a bark, 7 plain painted stuff (pots, soil, iron), 8 the solid heart of a clipped hedge, painted with leaves so that no gap shows a bare box. Leaf cards are ranked: far away the lower ranks stay and grow, so a crown thins without a jump.
 import { picture } from '../net.js';
 import * as THREE from 'three';
-import { drop, lean, phone } from '../lean.js';
+import { drop, halve, lean, phone } from '../lean.js';
 import { U } from '../data.js';
 
 export const TILE = Object.fromEntries(['planeA', 'planeB', 'planeC', 'lime', 'chestnut', 'cherry', 'birch', 'holly', 'box', 'willow', 'ivy', 'laurel', 'flowerA', 'flowerB', 'tall', 'lawn'].map((n, i) => [n, i]));
@@ -29,7 +29,7 @@ let loading; export function load() {
   return loading ??= (async () => {
     const [leaf, tilt, bark, high] = await Promise.all(['green-leaf', 'green-tilt', 'green-bark', 'green-bark-h'].map(pixels)), put = im => { const t = new THREE.Texture(im); t.flipY = false; t.anisotropy = 8; t.needsUpdate = true; return t; };
     G.tLeaf.value = leafSheet(leaf); G.tTilt.value = put(tilt); const W = bark.width, n = bark.height / W, a = read(bark), b = read(high); for (let i = 3; i < a.length; i += 4) a[i] = b[i - 3];
-    const t = new THREE.DataArrayTexture(new Uint8Array(a.buffer), W, W, n); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = true; t.anisotropy = 8; t.needsUpdate = true; G.tBark.value = drop(t); mat.map = G.tLeaf.value; mat.needsUpdate = true; return G;
+    const w = phone && lean ? W >> 1 : W, t = new THREE.DataArrayTexture(w < W ? halve(a, W, n) : new Uint8Array(a.buffer), w, w, n); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = true; t.anisotropy = 8; t.needsUpdate = true; G.tBark.value = drop(t); mat.map = G.tLeaf.value; mat.needsUpdate = true; return G;
   })().catch(e => { console.error('greenery pictures: ' + e.message); return G; });
 }
 G.tLeaf.value = blank([90, 110, 60, 255]); G.tTilt.value = blank([128, 128, 100, 255]); { const t = new THREE.DataArrayTexture(new Uint8Array(24).fill(120), 1, 1, 6); t.needsUpdate = true; G.tBark.value = t; }

@@ -1,3 +1,4 @@
+import { phone } from './lean.js';
 // Sky, sun, clouds, haze and rain. How light falls on things is in src/light/chunks.js, the finishing pass in src/light/finish.js; docs/LIGHT.md explains them. The clouds are photographs (public/data/sky-*.webp), with a drawn sky until they arrive.
 import * as THREE from 'three';
 import { U, lerp, clamp, project, hash } from './data.js';
@@ -22,6 +23,7 @@ const PAD = 16 / 4096;
 async function picture(id) {
   const r = await fetch(`./data/sky-${id}.webp`); if (!r.ok) throw new Error('sky ' + r.status); const b = await r.blob(); let im;
   try { im = await createImageBitmap(b, { premultiplyAlpha: 'none', colorSpaceConversion: 'none' }); } catch { im = new Image(); im.src = URL.createObjectURL(b); await im.decode(); URL.revokeObjectURL(im.src); }
+  if (phone && im.close) try { const small = await createImageBitmap(im, { resizeWidth: 3072, resizeHeight: 768, resizeQuality: 'high', premultiplyAlpha: 'none', colorSpaceConversion: 'none' }); im.close(); im = small; } catch {}
   const t = new THREE.Texture(im); t.flipY = false; t.generateMipmaps = false; t.minFilter = t.magFilter = THREE.LinearFilter; t.colorSpace = THREE.NoColorSpace; t.needsUpdate = true; return t;
 }
 

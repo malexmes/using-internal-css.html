@@ -53,7 +53,7 @@ const FRAG = `precision highp float; varying vec2 u; uniform float mode, part; $
 export function bakeStone(renderer) {
   // Halve each side for phone rides. The shader still measures slopes over
   // the same distance, so the height and spacing of the stones stay fixed.
-  const size = phone && lean ? 512 : 1024;
+  const size = phone && lean ? 256 : 1024;
   const N = TILE.length, mk = srgb => { const t = new THREE.WebGLArrayRenderTarget(size, size, N, { depthBuffer: false, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter, colorSpace: srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace }); t.texture.wrapS = t.texture.wrapT = THREE.RepeatWrapping; t.texture.anisotropy = 8; return t; }, a = mk(true), b = mk(false);
   const tri = new THREE.BufferGeometry(); tri.setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 3, -1, 0, -1, 3, 0], 3)); const m = new THREE.ShaderMaterial({ depthTest: false, depthWrite: false, uniforms: { mode: { value: 0 }, part: { value: 0 } }, vertexShader: 'varying vec2 u; void main() { u = position.xy * .5 + .5; gl_Position = vec4(position.xy, 0., 1.); }', fragmentShader: FRAG }), q = new THREE.Mesh(tri, m), s = new THREE.Scene(), c = new THREE.Camera(); q.frustumCulled = false; s.add(q);
   const old = renderer.getRenderTarget(); for (const [k, t] of [a, b].entries()) for (let i = 0; i < N; i++) { t.texture.mipmapsAutoUpdate = i === N - 1; m.uniforms.mode.value = i; m.uniforms.part.value = k; renderer.setRenderTarget(t, i); renderer.render(s, c); } renderer.setRenderTarget(old); tri.dispose(); m.dispose(); R.tStone.value = a.texture; R.tStoneN.value = b.texture;

@@ -3,7 +3,7 @@
 // 4 wear (runs of rain, blots, cracks, grit). Drawn by tools/walls-bake.mjs. Until they arrive walls are plain, never bare.
 import * as THREE from 'three';
 import { phone } from '../lean.js';
-const W = phone ? 1024 : 2048, H = W / 2;
+const W = phone ? 512 : 2048, H = W / 2;
 /** One array for the whole game, small and grey at first; the real pictures take its place while the game loads. */
 export function wallSurface() {
   const d = new Uint8Array(5 * 4); [[128, 128, 128, 215], [128, 128, 160, 255], [128, 128, 128, 250], [128, 128, 160, 255], [0, 128, 0, 128]].forEach((c, i) => d.set(c, i * 4));
