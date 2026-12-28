@@ -11,7 +11,7 @@ import { SURF, H, Front, finish, openings, sign, lettering } from './layout.js';
 import { PARTS, STYLES } from './index.js';
 import { clutter, LIVED } from './lived.js';
 
-const CELL = 32, UNIT = .004, NEAR = 78, FAR = phone ? 95 : 185 /* on a phone's screen a moulding further off is smaller than one dot */, HELD = FAR + 55, HK = 1 / UNIT;
+const CELL = 32, UNIT = .004, NEAR = 78, FAR = phone ? 60 : 185 /* on a phone's screen a moulding further off is smaller than one dot */, HELD = FAR + 55, HK = 1 / UNIT;
 /** What a part may be made of. wall, trim, frame and tint take their colour from the building or the placement; the rest keep their own. */
 export const SLOTS = { wall: -1, trim: -2, frame: -3, tint: -4, awning: -5, stock: 0, brick: 1, stucco: 2, stone: 6, ashlar: 3, plain: 5, concrete: 5, sheet: 7, tile: 8, faience: 8, granite: 9, timber: 10, paint: 11, iron: 11, metal: 12, gold: 13, matte: 14, cloth: 15, glass: 16, window: 16, glow: 17, slate: 18, lead: 22, leaf: 20, sign: 19, pit: 21 };
 const O = project(0, 0), I1 = project(1, 1), unproject = (x, z) => [(z - O[1]) / (I1[1] - O[1]), (x - O[0]) / (I1[0] - O[0])];

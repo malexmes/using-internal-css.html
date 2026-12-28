@@ -7,7 +7,7 @@ const Q = typeof location !== 'undefined' ? location.search : '';
 /** Whether this page builds a part only. `?small` asks for it on a computer, `?whole` refuses it on a phone. The map tools and the plain city always build everything. */
 export const SMALL = !/[?&](whole|ride|make|film|bake|classic|keep)\b/.test(Q) && (phone || /[?&]small\b/.test(Q));
 /** How far the rider may go from the middle of the patch, and how far can be seen, in metres. `tight` is the smaller part tried after a load that failed. */
-export const SIZES = { full: { reach: 500, sight: 600 }, tight: { reach: 400, sight: 450 } };
+export const SIZES = { full: { reach: 400, sight: 380 }, tight: { reach: 320, sight: 300 } };
 
 /** Landmarks that stand above the roofs, with their height in metres. A phone keeps these on the skyline when they are too far off to be built for any other reason. */
 const TALL = { shard: 310, city_towers: 281, cheesegrater: 225, bt_tower: 191, gherkin: 180, walkie_talkie: 161, millbank_tower: 133, barbican: 125, westminster_palace: 120, st_pauls: 111, battersea_power_station: 103, tate_modern: 99, elizabeth_tower: 96, lloyds: 93, queens_tower: 88, london_eye: 70, christ_church_spitalfields: 69, st_brides: 69, westminster_abbey: 69, royal_courts: 66, st_mary_le_bow: 66, oxo_tower: 64, old_bailey: 62, brompton_oratory: 61, tower_bridge: 60 };

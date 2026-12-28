@@ -1,21 +1,22 @@
 // Looks at the map from above: which walls face a street, which face a yard, which are shared with next door. Used once, while loading.
+import { region } from '../region.js';
 const S = 1; // metres per cell
 export class Survey {
   /** H: the height of every building, where a tower should look over its low neighbours. */
   constructor(pack, sp, H = null) {
     this.H = H;
-    const ring = pack.lines('ring'), rings = pack.get('rings'), mh = pack.get('mh'), N = rings.length - 1, xy = ring.xy; let x0 = 1e9, z0 = 1e9, x1 = -1e9, z1 = -1e9; for (let i = 0; i < xy.length; i += 2) { const x = xy[i], z = xy[i + 1]; if (x < x0) x0 = x; if (x > x1) x1 = x; if (z < z0) z0 = z; if (z > z1) z1 = z; }
+    const ring = pack.lines('ring'), rings = pack.get('rings'), mh = pack.get('mh'), N = rings.length - 1, xy = ring.xy; let x0 = 1e9, z0 = 1e9, x1 = -1e9, z1 = -1e9; const near = region.on; /* a phone surveys only the part of London it builds: the whole city at a metre a cell is 200 MB while loading */ for (let i = 0; i < xy.length; i += 2) { const x = xy[i], z = xy[i + 1]; if (near && !region.has(x, z, 90)) continue; if (x < x0) x0 = x; if (x > x1) x1 = x; if (z < z0) z0 = z; if (z > z1) z1 = z; } if (x1 < x0) { x0 = z0 = 0; x1 = z1 = 1; }
     this.x = x0 -= 30; this.z = z0 -= 30; const w = this.w = Math.ceil((x1 - x0 + 30) / S), h = this.h = Math.ceil((z1 - z0 + 30) / S), b = this.b = new Uint16Array(w * h), r = this.r = new Uint16Array(w * h), X = new Float64Array(64);
     this.host = new Uint16Array(65536); const own = this.own = new Uint32Array(N + 1), over = this.over = new Map(); // cells of each footprint, and how many two of them share
     for (let i = 0; i < N; i++) { // fill each footprint, line by line, courtyards left open
       if (mh[i] > 2.4) continue; let lo = 1e9, hi = -1e9; const P0 = ring.of(rings[i]); for (let j = 1; j < P0.length; j += 2) { if (P0[j] < lo) lo = P0[j]; if (P0[j] > hi) hi = P0[j]; }
-      for (let q = Math.ceil((lo - z0) / S - .5), e = Math.floor((hi - z0) / S - .5); q <= e; q++) { const z = z0 + (q + .5) * S; let c = 0; for (let g = rings[i]; g < rings[i + 1]; g++) { const end = ring.at[g + 1] * 2;
+      for (let q = Math.max(0, Math.ceil((lo - z0) / S - .5)), e = Math.min(h - 1, Math.floor((hi - z0) / S - .5)); q <= e; q++) { const z = z0 + (q + .5) * S; let c = 0; for (let g = rings[i]; g < rings[i + 1]; g++) { const end = ring.at[g + 1] * 2;
           for (let a = ring.at[g] * 2, p = end - 2; a < end; p = a, a += 2) {
             const za = xy[a + 1], zp = xy[p + 1];
             if ((za > z) !== (zp > z) && c < 64) X[c++] = (xy[p] - xy[a]) * (z - za) / (zp - za) + xy[a];
           }
         }
-        for (let a = 1; a < c; a++) { const v = X[a]; let p = a - 1; while (p >= 0 && X[p] > v) { X[p + 1] = X[p]; p--; } X[p + 1] = v; } for (let a = 0; a + 1 < c; a += 2) for (let u = q * w + Math.max(0, Math.ceil((X[a] - x0) / S - .5)), t = q * w + Math.max(0, Math.floor((X[a + 1] - x0) / S - .5) + 1); u < t; u++) { const v = b[u]; if (v && v !== i + 1) { const k = v * 65536 + i + 1; over.set(k, (over.get(k) || 0) + 1); } b[u] = i + 1; own[i + 1]++; } } }
+        for (let a = 1; a < c; a++) { const v = X[a]; let p = a - 1; while (p >= 0 && X[p] > v) { X[p + 1] = X[p]; p--; } X[p + 1] = v; } for (let a = 0; a + 1 < c; a += 2) for (let u = q * w + Math.min(w, Math.max(0, Math.ceil((X[a] - x0) / S - .5))), t = q * w + Math.min(w, Math.max(0, Math.floor((X[a + 1] - x0) / S - .5) + 1)); u < t; u++) { const v = b[u]; if (v && v !== i + 1) { const k = v * 65536 + i + 1; over.set(k, (over.get(k) || 0) + 1); } b[u] = i + 1; own[i + 1]++; } } }
     const E = this.E = sp.get('edges'), L = sp.lines('edge'); this.names = sp.head.names; for (let e = 0; e < L.n; e++) { if (E[e * 8 + 3] > 7) continue; const p = L.of(e), hw = Math.max(1.4, E[e * 8 + 5] / 20); for (let k = 0; k + 3 < p.length; k += 2) { const ax = p[k], az = p[k + 1], dx = p[k + 2] - ax, dz = p[k + 3] - az, l = Math.hypot(dx, dz), n = Math.ceil(l * 1.2), m = Math.ceil(hw * 1.2); if (l < .01) continue; const nx = -dz / l * hw / m, nz = dx / l * hw / m; for (let i = 0; i <= n; i++) for (let j = -m; j <= m; j++) { const u = Math.floor((ax + dx * i / n + nx * j - x0) / S), v = Math.floor((az + dz * i / n + nz * j - z0) / S); if (u >= 0 && v >= 0 && u < w && v < h) r[v * w + u] = e + 1; } } }
     this.o = { k: 0, e: -1, pave: 99 };
   }

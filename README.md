@@ -18,7 +18,7 @@ It is a work of fiction and a satire. Taking a phone from somebody's hand is a c
 | Licence | [MIT](LICENSE), the same licence as Boris Bikes. Fork it, change it and publish your own |
 | Plays on | Any recent phone or computer browser. No install, no account, nothing to pay |
 | A run | Three minutes, one player |
-| Where | Central London, East London and the north-west: start in the West End, on the South Bank, in St John's Wood, Primrose Hill, Swiss Cottage or Hampstead. On a computer more of the map loads as you ride. On a phone the game builds the patch you choose, about a kilometre across and at full detail, and choosing another patch loads that one |
+| Where | Central London, East London and the north-west: start in the West End, on the South Bank, in St John's Wood, Primrose Hill, Swiss Cottage or Hampstead. On a computer more of the map loads as you ride. On a phone the game builds the patch you choose, about 800 metres across, and choosing another patch loads that one |
 | Made with | JavaScript, [three.js](https://threejs.org), Jolt Physics and Vite. No server is needed to host it |
 | Feedback | [Say what you think](../../issues/new/choose): what was fun, what was unfair, what broke |
 | Status | Playable. Tested in an emulated phone browser. Reports from real phones are welcome |

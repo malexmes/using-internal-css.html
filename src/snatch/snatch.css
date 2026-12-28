@@ -129,7 +129,7 @@
 .sn-sheet ol { margin: 14px 0 0; padding: 0; list-style: none; counter-reset: n; display: grid; gap: 11px }
 .sn-sheet ol li { counter-increment: n; position: relative; padding-left: 40px; font-size: 14.5px; line-height: 1.32 } .sn-sheet ol li::before { content: counter(n); position: absolute; left: 0; top: 1px; width: 28px; height: 28px; border-radius: 50%; background: var(--go); color: #10140a; font: 700 17px/28px 'Archivo Narrow', sans-serif; text-align: center }
 .sn-sheet ol b { display: block; font-size: 18px; line-height: 1.1 }
-.sn-tips { margin: 14px 0 0; padding: 0 0 0 18px; font-size: 13.5px; line-height: 1.4; opacity: .85 } .sn-sheet .sn-go { margin-top: 16px }
+.sn-tips { margin: 14px 0 0; padding: 0 0 0 18px; font-size: 13.5px; line-height: 1.4; opacity: .85 } .sn-sheet .sn-go { margin-top: 16px; position: sticky; bottom: calc(6px + var(--pb)) } /* the way out stays in reach on a small screen, however long the card is */
 
 @keyframes sn-rise { 0% { opacity: 0; transform: translate(-50%, -20%) scale(.8) } 14% { opacity: 1; transform: translate(-50%, -60%) scale(1.1) } 70% { opacity: 1 } 100% { opacity: 0; transform: translate(-50%, -210%) scale(1) } }
 @keyframes sn-bump { 0% { transform: translate(var(--bx, 0), var(--by, 0)) scale(1.5); opacity: .3 } 100% { transform: translate(var(--bx, 0), var(--by, 0)) scale(1); opacity: 1 } }

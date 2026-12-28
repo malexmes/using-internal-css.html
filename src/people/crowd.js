@@ -2,7 +2,7 @@
 import { json, fromBase64 as b64 } from '../net.js';
 import * as THREE from 'three'; import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js'; import { U, hash } from '../data.js'; import { NB } from './pose.js';
 const T = 512, W = NB * 3 + 13, PAL = NB * 3 + 2;
-const pixels = async (s, h) => { const bm = await createImageBitmap(new Blob([b64(s)], { type: 'image/webp' }), { colorSpaceConversion: 'none', premultiplyAlpha: 'none' }), c = new OffscreenCanvas(T, h), g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(bm, 0, 0); bm.close(); return g.getImageData(0, 0, T, h).data; };
+const pixels = async (s, h) => { const bm = await createImageBitmap(new Blob([b64(s)], { type: 'image/webp' }), { colorSpaceConversion: 'none', premultiplyAlpha: 'none' }), c = new OffscreenCanvas(T, h), g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(bm, 0, 0); bm.close(); const d = g.getImageData(0, 0, T, h).data; c.width = c.height = 0; /* hand the sheet back now: a phone counts every canvas until it is collected */ return d; };
 /** four grey sheets under each other become one picture with four channels */
 const pack = d => { const n = T * T * 4, o = new Uint8Array(n); for (let i = 0; i < n; i++) o[i] = d[(i & 3) * n + (i & ~3)]; return o; };
 export async function loadBody(id) { // one file -> plain arrays, unpacked away from the drawing thread where it can be

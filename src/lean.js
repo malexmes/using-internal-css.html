@@ -18,7 +18,7 @@ export const phone = typeof matchMedia === 'function' && (matchMedia('(pointer: 
 if (phone && lean && typeof document !== 'undefined' && !/[?&]whole\b/.test(location.search)) {
   const d = Object.getOwnPropertyDescriptor(THREE.Texture.prototype, 'image'), half = new WeakMap(), canvas = im => im instanceof HTMLCanvasElement || (typeof OffscreenCanvas === 'function' && im instanceof OffscreenCanvas), photo = im => im instanceof HTMLImageElement || (typeof ImageBitmap === 'function' && im instanceof ImageBitmap);
   Object.defineProperty(THREE.Texture.prototype, 'image', { configurable: true, set(v) { d.set.call(this, v); }, get() {
-    const im = d.get.call(this); if (!im || im.data || this.userData?.whole || this.isRenderTargetTexture || !(im.width * im.height > 5e5) || !(canvas(im) || (photo(im) && this.colorSpace === THREE.SRGBColorSpace))) return im;
+    const im = d.get.call(this); if (!im || im.data || this.userData?.whole || this.isRenderTargetTexture || !(im.width * im.height > 1.2e5) || !(canvas(im) || (photo(im) && this.colorSpace === THREE.SRGBColorSpace))) return im;
     let q = half.get(im); if (q && q.v === this.version && q.c.width) return q.c;
     const c = document.createElement('canvas'); c.width = im.width >> 1; c.height = im.height >> 1; const g = c.getContext('2d'); if (!g) return im; g.imageSmoothingQuality = 'high'; g.drawImage(im, 0, 0, c.width, c.height); half.set(im, q = { c, v: this.version });
     setTimeout(() => { if (half.get(im) === q) half.delete(im); c.width = c.height = 0; }, 0); /* it is on the card by then */ return c;
